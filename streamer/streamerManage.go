@@ -12,8 +12,8 @@ import (
 	"github.com/use-go/websocket-streamserver/events/eLiveListCtrl"
 	"github.com/use-go/websocket-streamserver/events/eRTMPEvent"
 	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 func enableBlackList(enable bool) (err error) {
@@ -38,7 +38,7 @@ func addBlackList(blackList *list.List) (err error) {
 		}
 		service.blacks[name] = name
 		if service.blackOn {
-			service.delSource(name, 0xffffffff)
+			service.registry.delSource(name, 0xffffffff)
 		}
 	}
 	if len(errs) > 0 {
@@ -108,7 +108,7 @@ func delWhiteList(whiteList *list.List) (err error) {
 		}
 		delete(service.whites, name)
 		if service.whiteOn {
-			service.delSource(name, 0xffffffff)
+			service.registry.delSource(name, 0xffffffff)
 		}
 	}
 	if len(errs) > 0 {
@@ -118,39 +118,32 @@ func delWhiteList(whiteList *list.List) (err error) {
 }
 
 func getLiveCount() (count int, err error) {
-	service.mutexSources.RLock()
-	defer service.mutexSources.RUnlock()
-	count = len(service.sources)
+	count = service.registry.count()
 	return
 }
 
 func getLiveList() (liveList *list.List, err error) {
-	service.mutexSources.RLock()
-	defer service.mutexSources.RUnlock()
 	liveList = list.New()
-	for k, v := range service.sources {
+	service.registry.forEach(func(name string, src *streamSource) {
 		info := &eLiveListCtrl.LiveInfo{}
-		info.StreamName = k
-		v.mutexSink.RLock()
-		info.PlayerCount = len(v.sinks)
-		info.IP = v.addr.String()
-		v.mutexSink.RUnlock()
+		info.StreamName = name
+		src.mutexSink.RLock()
+		info.PlayerCount = len(src.sinks)
+		info.IP = src.addr.String()
+		src.mutexSink.RUnlock()
 		liveList.PushBack(info)
-	}
+	})
 	return
 }
 
 func getPlayerCount(name string) (count int, err error) {
-
-	service.mutexSources.RLock()
-	defer service.mutexSources.RUnlock()
-	src, exist := service.sources[name]
-	if exist == false {
-		count = 0
-	} else {
-		count = len(src.sinks)
+	src, exist := service.registry.get(name)
+	if !exist {
+		return 0, nil
 	}
-
+	src.mutexSink.RLock()
+	count = len(src.sinks)
+	src.mutexSink.RUnlock()
 	return
 }
 
@@ -221,7 +214,7 @@ func (streamer *StreamerService) delUpstream(app *eLiveListCtrl.EveSetUpStreamAp
 	return errors.New("del up app: " + app.ID + " not existed")
 }
 
-//SetParent handler for streamerMange
+// SetParent handler for streamerMange
 func (streamer *StreamerService) SetParent(parent wssapi.MsgHandler) {
 	streamer.parent = parent
 }

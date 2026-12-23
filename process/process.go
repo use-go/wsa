@@ -13,12 +13,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/rtspsrv"
 	"github.com/use-go/websocket-streamserver/backend"
 	"github.com/use-go/websocket-streamserver/dash"
 	"github.com/use-go/websocket-streamserver/hls"
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/rtmp"
+	"github.com/use-go/websocket-streamserver/rtspsrv"
 	"github.com/use-go/websocket-streamserver/streamer"
 	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/websocket"
@@ -43,7 +43,7 @@ type contextConfiguration struct {
 	RTSPConfigName          string `json:"RTSP,omitempty"`
 }
 
-//context : context holding all the Service that will be launched in Process
+// context : context holding all the Service that will be launched in Process
 type context struct {
 	servicesRWMutex sync.RWMutex //service sync operation
 	services        map[string]wssapi.MsgHandler
@@ -64,6 +64,13 @@ func Run() {
 	processContext.Start(nil)
 }
 
+// Shutdown stops all launched services, allowing the process to exit cleanly.
+func Shutdown() {
+	if processContext != nil {
+		processContext.Stop(nil)
+	}
+}
+
 // Init the service Configuration from json file such as hls/dash/rtsp
 func (processCtx *context) Init(msg *wssapi.Msg) (err error) {
 	processCtx.services = make(map[string]wssapi.MsgHandler)
@@ -75,7 +82,7 @@ func (processCtx *context) Init(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Create the needed Service Instance And Save it to HttpMux
+// Create the needed Service Instance And Save it to HttpMux
 func (processCtx *context) createAllService(msg *wssapi.Msg) (err error) {
 
 	//Cretate Streamer Service
@@ -184,7 +191,7 @@ func (processCtx *context) createAllService(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Load Main configuration file config.json to init Services ，next
+// Load Main configuration file config.json to init Services ，next
 func (processCtx *context) loadConfig() (err error) {
 	configName := ""
 	if len(os.Args) > 1 {
@@ -213,7 +220,7 @@ func (processCtx *context) loadConfig() (err error) {
 	return
 }
 
-//Log info
+// Log info
 func (processCtx *context) createLogFile(logPath string) {
 	if strings.HasSuffix(logPath, "/") {
 		logPath = strings.TrimSuffix(logPath, "/")
@@ -253,7 +260,7 @@ func (processCtx *context) createLogFile(logPath string) {
 	}()
 }
 
-//Start all the configed service ,such as rtsp ,websocket ,backend
+// Start all the configed service ,such as rtsp ,websocket ,backend
 func (processCtx *context) Start(msg *wssapi.Msg) (err error) {
 	//if false {
 	runtime.GOMAXPROCS(runtime.NumCPU())
@@ -280,7 +287,7 @@ func (processCtx *context) Start(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Stop all the launched services
+// Stop all the launched services
 func (processCtx *context) Stop(msg *wssapi.Msg) (err error) {
 	processCtx.servicesRWMutex.RLock()
 	defer processCtx.servicesRWMutex.RUnlock()
@@ -290,12 +297,12 @@ func (processCtx *context) Stop(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//GetType for process
+// GetType for process
 func (processCtx *context) GetType() string {
 	return wssapi.OBJProcess
 }
 
-//HandleTask for process
+// HandleTask for process
 func (processCtx *context) HandleTask(task wssapi.Task) (err error) {
 	processCtx.servicesRWMutex.RLock()
 	defer processCtx.servicesRWMutex.RUnlock()
@@ -306,17 +313,17 @@ func (processCtx *context) HandleTask(task wssapi.Task) (err error) {
 	return handler.HandleTask(task)
 }
 
-//ProcessMessage for process
+// ProcessMessage for process
 func (processCtx *context) ProcessMessage(msg *wssapi.Msg) (err error) {
 	return nil
 }
 
-//SetParent for process
+// SetParent for process
 func (processCtx *context) SetParent(arent wssapi.MsgHandler) {
 
 }
 
-//AddSvr for process
+// AddSvr for process
 func AddSvr(svr wssapi.MsgHandler) {
 	logger.LOGE("add svr")
 }

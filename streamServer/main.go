@@ -8,6 +8,10 @@ package main
 life circle of app
 */
 import (
+	"os"
+	"os/signal"
+	"syscall"
+
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/process"
 )
@@ -26,6 +30,9 @@ func initLogger() {
 func runServer() {
 	process.Run()
 
-	ch := make(chan int)
-	<-ch
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+	<-sig
+	logger.LOGI("shutdown signal received")
+	process.Shutdown()
 }

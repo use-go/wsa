@@ -4,16 +4,13 @@ import (
 	"container/list"
 	"encoding/json"
 	"errors"
-	"net"
-	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/use-go/websocket-streamserver/events/eLiveListCtrl"
 	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
 	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 const (
@@ -24,8 +21,7 @@ const (
 // StreamerService for Datatranformation
 type StreamerService struct {
 	parent         wssapi.MsgHandler
-	mutexSources   sync.RWMutex
-	sources        map[string]*streamSource
+	registry       *sourceRegistry
 	mutexBlackList sync.RWMutex
 	blacks         map[string]string
 	mutexWhiteList sync.RWMutex
@@ -47,9 +43,9 @@ type StreamerConfig struct {
 var service *StreamerService
 var serviceConfig StreamerConfig
 
-//Init Streamer
+// Init Streamer
 func (streamer *StreamerService) Init(msg *wssapi.Msg) (err error) {
-	streamer.sources = make(map[string]*streamSource)
+	streamer.registry = newSourceRegistry(streamer.pullStream)
 	streamer.blacks = make(map[string]string)
 	streamer.whites = make(map[string]string)
 	streamer.upApps = list.New()
@@ -84,22 +80,22 @@ func (streamer *StreamerService) loadConfigFile(fileName string) (err error) {
 	return
 }
 
-//Start func
+// Start func
 func (streamer *StreamerService) Start(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Stop func
+// Stop func
 func (streamer *StreamerService) Stop(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//GetType : Get current Server Type to Identity which server it is
+// GetType : Get current Server Type to Identity which server it is
 func (streamer *StreamerService) GetType() string {
 	return wssapi.OBJStreamerServer
 }
 
-//HandleTask func
+// HandleTask func
 func (streamer *StreamerService) HandleTask(task wssapi.Task) (err error) {
 
 	if task == nil || task.Receiver() != streamer.GetType() {
@@ -112,7 +108,10 @@ func (streamer *StreamerService) HandleTask(task wssapi.Task) (err error) {
 		if false == ok {
 			return errors.New("invalid param")
 		}
-		taskAddsrc.SrcObj, taskAddsrc.ID, err = streamer.addsource(taskAddsrc.StreamName, taskAddsrc.Producer, taskAddsrc.RemoteIp)
+		if !streamer.checkStreamAddAble(taskAddsrc.StreamName) {
+			return errors.New("bad name")
+		}
+		taskAddsrc.SrcObj, taskAddsrc.ID, err = streamer.registry.addSource(taskAddsrc.StreamName, taskAddsrc.Producer, taskAddsrc.RemoteIp)
 
 		return
 	case eStreamerEvent.GetSource:
@@ -120,14 +119,12 @@ func (streamer *StreamerService) HandleTask(task wssapi.Task) (err error) {
 		if false == ok {
 			return errors.New("invalid param")
 		}
-		streamer.mutexSources.Lock()
-		defer streamer.mutexSources.Unlock()
-
-		taskGetSrc.SrcObj, ok = streamer.sources[taskGetSrc.StreamName]
+		src, ok := streamer.registry.get(taskGetSrc.StreamName)
 		if false == ok {
 			return errors.New("not found:" + taskGetSrc.StreamName)
 		}
-		taskGetSrc.HasProducer = streamer.sources[taskGetSrc.StreamName].bProducer
+		taskGetSrc.SrcObj = src
+		taskGetSrc.HasProducer = src.HasProducer()
 
 		logger.LOGT(taskGetSrc.StreamName)
 		//id zero
@@ -137,22 +134,21 @@ func (streamer *StreamerService) HandleTask(task wssapi.Task) (err error) {
 		if false == ok {
 			return errors.New("invalid param")
 		}
-		//		taskDelSrc.StreamName = taskDelSrc.StreamName
-		err = streamer.delSource(taskDelSrc.StreamName, taskDelSrc.ID)
+		err = streamer.registry.delSource(taskDelSrc.StreamName, taskDelSrc.ID)
 		return
 	case eStreamerEvent.AddSink:
 		taskAddSink, ok := task.(*eStreamerEvent.EveAddSink)
 		if false == ok {
 			return errors.New("invalid param")
 		}
-		err = streamer.addSink(taskAddSink)
+		err = streamer.registry.addSink(taskAddSink)
 		return
 	case eStreamerEvent.DelSink:
 		taskDelSink, ok := task.(*eStreamerEvent.EveDelSink)
 		if false == ok {
 			return errors.New("invalid param")
 		}
-		err = streamer.delSink(taskDelSink.StreamName, taskDelSink.SinkId)
+		err = streamer.registry.delSink(taskDelSink.StreamName, taskDelSink.SinkId)
 		return
 	case eLiveListCtrl.EnableBlackList:
 		taskEnableBlack, ok := task.(*eLiveListCtrl.EveEnableBlackList)
@@ -220,131 +216,7 @@ func (streamer *StreamerService) HandleTask(task wssapi.Task) (err error) {
 	return
 }
 
-//ProcessMessage of streamer
+// ProcessMessage of streamer
 func (streamer *StreamerService) ProcessMessage(msg *wssapi.Msg) (err error) {
-	return
-}
-
-//src control sink
-//add source:not start src,start sinks
-//del source:not stop src,stop sinks
-func (streamer *StreamerService) addsource(path string, producer wssapi.MsgHandler, addr net.Addr) (src wssapi.MsgHandler, id int64, err error) {
-
-	if false == streamer.checkStreamAddAble(path) {
-		return nil, -1, errors.New("bad name")
-	}
-	streamer.mutexSources.Lock()
-	defer streamer.mutexSources.Unlock()
-	logger.LOGT("add source:" + path)
-	oldSrc, exist := streamer.sources[path]
-	if exist == false {
-		oldSrc = &streamSource{}
-		msg := &wssapi.Msg{}
-		msg.Param1 = path
-		oldSrc.Init(msg)
-		oldSrc.SetProducer(true)
-		streamer.sources[path] = oldSrc
-		src = oldSrc
-		oldSrc.mutexID.Lock()
-		oldSrc.createID++
-		id = oldSrc.createID
-		oldSrc.dataProducer = producer
-		oldSrc.addr = addr
-		oldSrc.mutexID.Unlock()
-		return
-	}
-	if oldSrc.HasProducer() {
-		err = errors.New("bad name")
-		return
-	}
-	logger.LOGT("source:" + path + " is idle")
-	oldSrc.SetProducer(true)
-	src = oldSrc
-	oldSrc.mutexID.Lock()
-	oldSrc.createID++
-	id = oldSrc.createID
-	oldSrc.dataProducer = producer
-	oldSrc.mutexID.Unlock()
-	return
-
-}
-
-func (streamer *StreamerService) delSource(path string, id int64) (err error) {
-	streamer.mutexSources.Lock()
-	defer streamer.mutexSources.Unlock()
-	logger.LOGT("del source:" + path)
-	oldSrc, exist := streamer.sources[path]
-
-	if exist == false {
-		return errors.New(path + " not found")
-	}
-	if id < oldSrc.createID {
-		logger.LOGW("delete with id:" + strconv.Itoa(int(id)) + " failed")
-		logger.LOGD(oldSrc.createID)
-		return errors.New(path + "is old id:" + strconv.Itoa(int(id)) + " can not delete")
-	}
-	/*remove := */ oldSrc.SetProducer(false)
-	//if remove == true {
-	if 0 == len(oldSrc.sinks) {
-		delete(streamer.sources, path)
-	}
-	//}
-	return
-
-}
-
-//add sink:auto start sink by src
-//del sink:not stop sink,stop by sink itself
-//将add sink 改成异步
-func (streamer *StreamerService) addSink(sinkInfo *eStreamerEvent.EveAddSink) (err error) {
-	streamer.mutexSources.Lock()
-	defer streamer.mutexSources.Unlock()
-	path := sinkInfo.StreamName
-	sinkID := sinkInfo.SinkId
-	sinker := sinkInfo.Sinker
-	sinkInfo.Added = false
-	src, exist := streamer.sources[path]
-	hasProducer := false
-	if nil != src {
-		hasProducer = src.bProducer
-	}
-	if false == exist || false == hasProducer {
-		tmpStrings := strings.Split(path, "/")
-		if len(tmpStrings) < 2 {
-			return errors.New("add sink bad path:" + path)
-		}
-		app := strings.TrimSuffix(path, tmpStrings[len(tmpStrings)-1])
-		app = strings.TrimSuffix(app, "/")
-		streamName := tmpStrings[len(tmpStrings)-1]
-		logger.LOGT("create upstream:" + path)
-		go streamer.pullStream(app, streamName, sinkID, sinkInfo.Sinker)
-	} else {
-		err = src.AddSink(sinkID, sinker)
-		if err == nil {
-			sinkInfo.Added = true
-			msg := &wssapi.Msg{}
-			msg.Type = wssapi.MsgGetSourceNotify
-			sinker.ProcessMessage(msg)
-		}
-	}
-	return
-}
-
-func (streamer *StreamerService) delSink(path, sinkID string) (err error) {
-
-	streamer.mutexSources.Lock()
-	defer streamer.mutexSources.Unlock()
-	src, exist := streamer.sources[path]
-	if false == exist {
-		return errors.New("source not found in del sink")
-	}
-	logger.LOGD("delete sinker:" + path + " " + sinkID)
-	src.mutexSink.Lock()
-	defer src.mutexSink.Unlock()
-	delete(src.sinks, sinkID)
-	if 0 == len(src.sinks) && src.bProducer == false {
-		delete(streamer.sources, path)
-	}
-
 	return
 }

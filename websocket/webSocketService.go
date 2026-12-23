@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 
@@ -21,6 +24,8 @@ import (
 // WebSocketService to handle webservice business
 type WebSocketService struct {
 	parent wssapi.MsgHandler
+	mu     sync.Mutex
+	server *http.Server
 }
 
 // WebSocketConfig to store webservice configuration information
@@ -63,24 +68,38 @@ func (websockService *WebSocketService) Start(msg *wssapi.Msg) (err error) {
 		return errors.New("Somthing error when retrive httpMux of websocket")
 	}
 
-	go func(addr string, handler http.Handler) {
+	websockService.mu.Lock()
+	websockService.server = &http.Server{Addr: serviceAddrWithPort, Handler: serverMux}
+	server := websockService.server
+	websockService.mu.Unlock()
+
+	go func() {
 		for {
-			err := http.ListenAndServe(addr, handler)
+			err := server.ListenAndServe()
 			if err != nil {
+				if err == http.ErrServerClosed {
+					return
+				}
 				logger.LOGE(err.Error())
 				continue
 			}
 		}
-
-	}(serviceAddrWithPort, serverMux)
+	}()
 
 	return
 }
 
 // Stop interface implemention
 func (websockService *WebSocketService) Stop(msg *wssapi.Msg) (err error) {
-	//TODO....
-	return
+	websockService.mu.Lock()
+	server := websockService.server
+	websockService.mu.Unlock()
+	if server == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return server.Shutdown(ctx)
 }
 
 // GetType interface implemention
