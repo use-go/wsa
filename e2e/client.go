@@ -21,7 +21,7 @@ import (
 
 const (
 	rtmpAddr   = "127.0.0.1:2935"
-	wsURL      = "ws://127.0.0.1:8080/ws/live"
+	wsURL      = "ws://127.0.0.1:18080/ws/live"
 	metricsURL = "http://127.0.0.1:8888/metrics"
 	app        = "live"
 	stream     = "e2e"
@@ -171,7 +171,7 @@ func sendPublish(r *rtmp.RTMP) error {
 func play() error {
 	dialer := websocket.Dialer{}
 	header := http.Header{}
-	header.Set("Origin", "http://127.0.0.1:8080")
+	header.Set("Origin", "http://127.0.0.1:18080")
 	conn, _, err := dialer.Dial(wsURL, header)
 	if err != nil {
 		return err
