@@ -4,4 +4,4 @@ debug
 /streamserver/debug
 main.exe
 *.test
-vendor/
+vendor//mp4
