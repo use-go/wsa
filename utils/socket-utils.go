@@ -101,7 +101,7 @@ func TCPWrite(conn net.Conn, data []byte) (writed int, err error) {
 	return
 }
 
-//TCPWriteTimeOut control
+// TCPWriteTimeOut control
 func TCPWriteTimeOut(conn net.Conn, data []byte, millSec int) (writed int, err error) {
 	err = conn.SetWriteDeadline(time.Now().Add(time.Millisecond * time.Duration(millSec)))
 	if err != nil {
@@ -143,7 +143,7 @@ func TCPWriteTimeDuration(conn net.Conn, data []byte, duration time.Duration) (w
 	return
 }
 
-//IP2Int Enocde IP to a int
+// IP2Int Enocde IP to a int
 func IP2Int(ip string) int {
 	num := 0
 	ipSections := strings.Split(ip, ".")
@@ -160,7 +160,7 @@ func IP2Int(ip string) int {
 	return num
 }
 
-//ConnCopy transfer data from one socket to another one
+// ConnCopy transfer data from one socket to another one
 // This does the actual data transfer.
 // The broker only closes the Read side.
 func ConnCopy(src, dst net.Conn, reverseChan chan int64) (err error) {

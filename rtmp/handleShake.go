@@ -15,7 +15,7 @@ import (
 	"github.com/use-go/websocket-streamserver/utils"
 )
 
-//RTMP握手协议，包括简单握手和复杂握手
+// RTMP握手协议，包括简单握手和复杂握手
 const (
 	rtmp_randomsize    = 1536
 	rtmp_digestsize    = 32

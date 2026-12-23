@@ -10,7 +10,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//one kind service one catalog Mutex
+// one kind service one catalog Mutex
 var portsServe map[string]*http.ServeMux
 
 func init() {

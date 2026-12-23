@@ -17,7 +17,7 @@ import (
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//DASHSource description
+// DASHSource description
 type DASHSource struct {
 	clientID   string
 	chSvr      chan bool

@@ -8,7 +8,7 @@ import (
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
 )
 
-//MP3 Audio Type
+// MP3 Audio Type
 const (
 	Mp3ADU          = true
 	Mp3Interleaving = false //交错包，将MP3的固定头修改下即可，目前没有实现
@@ -28,7 +28,7 @@ func (rtspHandler *RTSPHandler) generateMP3RTPPackets(tag *flv.FlvTag, beginTime
 	return
 }
 
-//rfc2250
+// rfc2250
 func (rtspHandler *RTSPHandler) generateMP3RTPRaw(tag *flv.FlvTag, beginTime uint32, track *trackInfo) (rtpPkts *list.List) {
 	//logger.LOGD(len(tag.Data))
 	rtpPkts = list.New()
@@ -99,7 +99,7 @@ func (rtspHandler *RTSPHandler) generateMP3RTPRaw(tag *flv.FlvTag, beginTime uin
 	return
 }
 
-//rfc 5219
+// rfc 5219
 func (rtspHandler *RTSPHandler) generateMP3ADU(tag *flv.FlvTag, beginTime uint32, track *trackInfo) (rtpPkts *list.List) {
 	rtpPkts = list.New()
 	payloadSize := RTPMTU - 4

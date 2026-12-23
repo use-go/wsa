@@ -7,19 +7,19 @@ import (
 	"log"
 )
 
-//MP4采用盒子套盒子的递归方式存储数据
+// MP4采用盒子套盒子的递归方式存储数据
 type boxOffset struct {
 	longBox bool //是否是长的盒子，长盒子用8个字节表示长度，否则4个
 	pos     int  //写入长度的位置
 }
 
-//Box means a data box
+// Box means a data box
 type Box struct {
 	writer bytes.Buffer
 	offset list.List
 }
 
-//Push 压入一个盒子
+// Push 压入一个盒子
 func (mp4Box *Box) Push(name []byte) {
 	offset := &boxOffset{}
 	offset.longBox = false
@@ -29,7 +29,7 @@ func (mp4Box *Box) Push(name []byte) {
 	mp4Box.PushBytes(name)
 }
 
-//PushLongBox 压入一个长盒子
+// PushLongBox 压入一个长盒子
 func (mp4Box *Box) PushLongBox(name []byte) {
 	log.Fatal("do not call mp4Box func ,bytes.Buffer 32bit only")
 	offset := &boxOffset{}
@@ -41,7 +41,7 @@ func (mp4Box *Box) PushLongBox(name []byte) {
 	mp4Box.PushBytes(name)
 }
 
-//Pop 弹出一个盒子
+// Pop 弹出一个盒子
 func (mp4Box *Box) Pop() {
 	if mp4Box.offset.Len() == 0 {
 		return
@@ -67,7 +67,7 @@ func (mp4Box *Box) Pop() {
 	mp4Box.offset.Remove(mp4Box.offset.Back())
 }
 
-//Flush 清空整个盒子
+// Flush 清空整个盒子
 func (mp4Box *Box) Flush() []byte {
 	if mp4Box.writer.Len() == 0 {
 		return nil
@@ -78,7 +78,7 @@ func (mp4Box *Box) Flush() []byte {
 	return data
 }
 
-//Push8Bytes func
+// Push8Bytes func
 func (mp4Box *Box) Push8Bytes(data uint64) {
 	err := binary.Write(&mp4Box.writer, binary.BigEndian, data)
 	if err != nil {
@@ -86,7 +86,7 @@ func (mp4Box *Box) Push8Bytes(data uint64) {
 	}
 }
 
-//Push4Bytes func
+// Push4Bytes func
 func (mp4Box *Box) Push4Bytes(data uint32) {
 	err := binary.Write(&mp4Box.writer, binary.BigEndian, data)
 	if err != nil {
@@ -94,7 +94,7 @@ func (mp4Box *Box) Push4Bytes(data uint32) {
 	}
 }
 
-//Push2Bytes func
+// Push2Bytes func
 func (mp4Box *Box) Push2Bytes(data uint16) {
 	err := binary.Write(&mp4Box.writer, binary.BigEndian, data)
 	if err != nil {
@@ -102,7 +102,7 @@ func (mp4Box *Box) Push2Bytes(data uint16) {
 	}
 }
 
-//PushByte func
+// PushByte func
 func (mp4Box *Box) PushByte(data uint8) {
 	err := mp4Box.writer.WriteByte(data)
 	if err != nil {
@@ -110,7 +110,7 @@ func (mp4Box *Box) PushByte(data uint8) {
 	}
 }
 
-//PushBytes func
+// PushBytes func
 func (mp4Box *Box) PushBytes(data []byte) {
 	_, err := mp4Box.writer.Write(data)
 	if err != nil {

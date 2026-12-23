@@ -1,6 +1,6 @@
 package backend
 
-//LoginResponseData struct
+// LoginResponseData struct
 type LoginResponseData struct {
 	Code int    `json:"code"`
 	Data Data   `json:"data,omitempty"`
@@ -13,7 +13,7 @@ type Data struct {
 	Action   Action `json:"action"`
 }
 
-//Usr struct
+// Usr struct
 type Usr struct {
 	Usrname string `json:"usrname"`
 	Token   string `json:"token"`

@@ -38,7 +38,7 @@ const (
 	DeviceSpecificSound     = 15
 )
 
-//useragent
+// useragent
 const (
 	UserAgentFireFox = "firefox"
 	UserAgentAndroid = "android"
@@ -46,7 +46,7 @@ const (
 	UserAgentChrome  = "chrome"
 )
 
-//FMP4Slice struct
+// FMP4Slice struct
 type FMP4Slice struct {
 	Data []byte
 	Idx  int //-1 for init,0 base
@@ -75,7 +75,7 @@ type FMP4Creater struct {
 	keyframeGeted       bool
 }
 
-//FMP4Flags struct
+// FMP4Flags struct
 type FMP4Flags struct {
 	IsLeading           uint32
 	SampleDependsOn     uint32
@@ -84,7 +84,7 @@ type FMP4Flags struct {
 	IsAsync             uint32
 }
 
-//AddFlvTag for Data Package
+// AddFlvTag for Data Package
 func (fmp4Creater *FMP4Creater) AddFlvTag(tag *flv.FlvTag) (slice *FMP4Slice) {
 
 	if 0 == fmp4Creater.firstNoZeroTime && tag.Timestamp != 0 {

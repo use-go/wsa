@@ -12,18 +12,18 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 
 	"github.com/use-go/websocket-streamserver/httpmux"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//HLSService Description
+// HLSService Description
 type HLSService struct {
 	sources   map[string]*HLSSource
 	muxSource sync.RWMutex
 	icoData   []byte
 }
 
-//HLSService config
+// HLSService config
 type HLSConfig struct {
 	Port  int    `json:"Port"`
 	Route string `json:"Route"`

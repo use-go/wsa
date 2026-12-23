@@ -7,10 +7,10 @@ import (
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//ADTS : 本地流，需要ADTS header +aac ES
-//asc:网络流头,OBJ type就是ADTS的profile+1
-//AOT->ASC aac-main=1
-//ADTS: aac-main=0
+// ADTS : 本地流，需要ADTS header +aac ES
+// asc:网络流头,OBJ type就是ADTS的profile+1
+// AOT->ASC aac-main=1
+// ADTS: aac-main=0
 const (
 	AOT_NULL = iota
 	// Support?                                   Name
@@ -88,7 +88,7 @@ func getAudioChannels(idx int) int {
 	return arr[idx]
 }
 
-//asc
+// asc
 func MP4AudioGetConfig(data []byte) (asc *MP4AACAudioSpecificConfig) {
 	bitReader := &wssapi.BitReader{}
 	bitReader.Init(data)

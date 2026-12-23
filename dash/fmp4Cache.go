@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-//FMP4Cache description Struct
+// FMP4Cache description Struct
 type FMP4Cache struct {
 	audioHeader []byte
 	videoHeader []byte
@@ -19,7 +19,7 @@ type FMP4Cache struct {
 	videoKeys   *list.List
 }
 
-//NewFMP4Cache to create new Cache
+// NewFMP4Cache to create new Cache
 func NewFMP4Cache(cacheSize int) (cache *FMP4Cache) {
 	cache = &FMP4Cache{}
 	cache.cacheSize = cacheSize

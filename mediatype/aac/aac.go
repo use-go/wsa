@@ -23,7 +23,7 @@ type AudioSpecificConfig struct {
 	ExtensionObjectType    byte
 }
 
-//从aac头提取audiospecificconfig
+// 从aac头提取audiospecificconfig
 func GenerateAudioSpecificConfig(data []byte) (asc AudioSpecificConfig) {
 	cur := 0
 	asc.AudioObjectType = (data[0] & 0xf8) >> 3
@@ -83,7 +83,7 @@ func GenerateAudioSpecificConfig(data []byte) (asc AudioSpecificConfig) {
 	return
 }
 
-//生成ADT头
+// 生成ADT头
 func GenerateADTHeader(asc AudioSpecificConfig, length int) (data []byte) {
 	data = make([]byte, 7)
 	data[0] = 0xff
@@ -96,7 +96,7 @@ func GenerateADTHeader(asc AudioSpecificConfig, length int) (data []byte) {
 	return
 }
 
-//create aad file,from flv aac
+// create aad file,from flv aac
 type AACCreater struct {
 	writer *bytes.Buffer
 	//asc AudioSpecificConfig
@@ -112,7 +112,7 @@ func (aacCreater *AACCreater) Init(ascData []byte) {
 	aacCreater.asc = MP4AudioGetConfig(ascData)
 }
 
-//first frame should asc
+// first frame should asc
 func (aacCreater *AACCreater) Add(data []byte) {
 	aacCreater.writer.Write(CreateAACADTHeader(aacCreater.asc, len(data)))
 	aacCreater.writer.Write(data)

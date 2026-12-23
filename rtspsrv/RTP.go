@@ -38,7 +38,7 @@ import (
 	"github.com/use-go/websocket-streamserver/mediatype/amf"
 )
 
-//DataType for RTP
+// DataType for RTP
 const (
 	NalTypeSingleNalMIN = 1
 	NalTypeSingleNalMAX = 23
@@ -46,12 +46,12 @@ const (
 	NalTypeStapB        = 25
 	NalTypeMtap16       = 26
 	NalTypeMtap24       = 27
-	NalTypeFuA        = 28
-	NalTypeFuB        = 29
-	PayloadH264        = 96
-	PayloadMPA         = 14 //mp3 freq 90000
-	RTPH264Freq       = 90000
-	RTPMTU = 1500
+	NalTypeFuA          = 28
+	NalTypeFuB          = 29
+	PayloadH264         = 96
+	PayloadMPA          = 14 //mp3 freq 90000
+	RTPH264Freq         = 90000
+	RTPMTU              = 1500
 )
 
 func createRTPHeader(payloadType, seq, timestamp, ssrc uint32) []byte {

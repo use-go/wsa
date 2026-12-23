@@ -13,7 +13,7 @@ type streamSink struct {
 	parent wssapi.MsgHandler
 }
 
-//Init Of Sink
+// Init Of Sink
 func (sink *streamSink) Init(msg *wssapi.Msg) (err error) {
 	if nil == msg || msg.Param1 == nil || msg.Param2 == nil {
 		return errors.New("invalid init stream sink")
@@ -23,7 +23,7 @@ func (sink *streamSink) Init(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Start of sink
+// Start of sink
 func (sink *streamSink) Start(msg *wssapi.Msg) (err error) {
 	//notify sinker stream start
 	if sink.sinker == nil {
@@ -38,7 +38,7 @@ func (sink *streamSink) Start(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Stop of Sink
+// Stop of Sink
 func (sink *streamSink) Stop(msg *wssapi.Msg) (err error) {
 	//notify sinker stream stop
 	if sink.sinker == nil {
@@ -57,12 +57,12 @@ func (sink *streamSink) GetType() string {
 	return streamTypeSink
 }
 
-//HandleTask of Sink
+// HandleTask of Sink
 func (sink *streamSink) HandleTask(task *wssapi.Task) (err error) {
 	return
 }
 
-//ProcessMessage of sink
+// ProcessMessage of sink
 func (sink *streamSink) ProcessMessage(msg *wssapi.Msg) (err error) {
 
 	if sink.sinker != nil && msg.Type == wssapi.MsgFlvTag {
@@ -71,12 +71,12 @@ func (sink *streamSink) ProcessMessage(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//ID of sink
+// ID of sink
 func (sink *streamSink) ID() string {
 	return sink.id
 }
 
-//SetParent of the handler
+// SetParent of the handler
 func (sink *streamSink) SetParent(parent wssapi.MsgHandler) {
 	sink.parent = parent
 }

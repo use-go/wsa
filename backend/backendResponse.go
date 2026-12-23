@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-//Error String
+// Error String
 const (
 	WSSRequestMethodError = 1
 	WSSUserAuthError      = 101

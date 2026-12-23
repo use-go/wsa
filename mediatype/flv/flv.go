@@ -1,6 +1,6 @@
 package flv
 
-//Flv data Type
+// Flv data Type
 const (
 	FlvTagAudio      = 8
 	FlvTagVideo      = 9
@@ -21,11 +21,11 @@ const (
 	SoundFormatreserved                = 9
 	SoundFormatAAC                     = 10
 	SoundFormatSpeex                   = 11
-	SoundFormatMp38KHz                = 14
+	SoundFormatMp38KHz                 = 14
 	SoundFormatDeviceSpecificSound     = 15
 )
 
-//Sound Rate
+// Sound Rate
 const (
 	SoundRate5_5K = 0
 	SoundRate11K  = 1
@@ -33,25 +33,25 @@ const (
 	SoundRate44K  = 3
 )
 
-//Sound Size
+// Sound Size
 const (
 	SoundSize8Bit  = 0
 	SoundSize16Bit = 1
 )
 
-//Sound Type
+// Sound Type
 const (
 	SndMono   = 0
 	SndStereo = 1
 )
 
-//AAC type
+// AAC type
 const (
 	AACSequenceHeader = 0
 	AACRaw            = 1
 )
 
-//video 	FrameType
+// video 	FrameType
 const (
 	FrameTypeKeyframe             = 1
 	FrameTypeInterFrame           = 2
@@ -71,7 +71,7 @@ const (
 	CodecIDAVC                = 7
 )
 
-//AVC Type
+// AVC Type
 const (
 	AVCHeader = 0
 	AVCNALU   = 1
@@ -98,7 +98,7 @@ func GetVideoTag(flvTag *FlvTag) (result *VideoTag, err error) {
 	return
 }
 
-//Copy Tag Type
+// Copy Tag Type
 func (flvTag *FlvTag) Copy() (dst *FlvTag) {
 	dst = &FlvTag{}
 	dst.StreamID = flvTag.StreamID

@@ -11,24 +11,24 @@ import (
 
 	"github.com/use-go/websocket-streamserver/httpmux"
 	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//http://addr/DASH/streamName/req
+// http://addr/DASH/streamName/req
 const (
 	MpdPREFIX   = "mpd"
 	VideoPREFIX = "video"
 	AudioPREFIX = "audio"
 )
 
-//DASHService struct
+// DASHService struct
 type DASHService struct {
 	sources   map[string]*DASHSource
 	muxSource sync.RWMutex
 }
 
-//DASHConfig struc
+// DASHConfig struc
 type DASHConfig struct {
 	Port  int    `json:"Port"`
 	Route string `json:"Route"`
@@ -104,9 +104,9 @@ func (dashService *DASHService) createSource(streamName string) {
 			if exist {
 				logger.LOGD("competition:" + streamName)
 				return
-			} 
+			}
 			dashService.sources[streamName] = source
-			
+
 		}
 	case <-time.After(time.Minute):
 		source.Stop(nil)
@@ -123,7 +123,7 @@ func (dashService *DASHService) loadConfigFile(fileName string) (err error) {
 	return err
 }
 
-//Start action
+// Start action
 func (dashService *DASHService) Start(msg *wssapi.Msg) (err error) {
 	return
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//MP3header ,4bytes
+// MP3header ,4bytes
 type MP3Header struct {
 	Version     byte
 	Layer       byte

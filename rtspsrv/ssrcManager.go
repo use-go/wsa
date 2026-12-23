@@ -18,7 +18,7 @@ func newSSRCManager() (manager *ssrcManager) {
 	return
 }
 
-//Get a Globol Unique SSRC for Streamer
+// Get a Globol Unique SSRC for Streamer
 func (ssrcmanager *ssrcManager) NewSSRC() (id uint32) {
 	ssrcmanager.mutex.Lock()
 	defer ssrcmanager.mutex.Unlock()

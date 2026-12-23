@@ -15,7 +15,7 @@ const (
 	WSStatusError  = "error"
 )
 
-//1byte type
+// 1byte type
 const (
 	WSPktAudio   = 8
 	WSPktVideo   = 9
@@ -24,18 +24,18 @@ const (
 
 // WS Control Cmd
 const (
-	WSCConnect      = 0
-	WSCPlay         = 1
-	WSCPlay2        = 2
-	WSCResume       = 3
-	WSCPause        = 4
-	WSCSeek         = 5
-	WSCStop         = 6
-	WSCClose        = 7
-	WSCPublish      = 8
-	WSCOnMetaData   = 9
-	WSCStreamBegin  = 11
-	WSCStreamEnd    = 12
+	WSCConnect     = 0
+	WSCPlay        = 1
+	WSCPlay2       = 2
+	WSCResume      = 3
+	WSCPause       = 4
+	WSCSeek        = 5
+	WSCStop        = 6
+	WSCClose       = 7
+	WSCPublish     = 8
+	WSCOnMetaData  = 9
+	WSCStreamBegin = 11
+	WSCStreamEnd   = 12
 )
 
 var cmdsMap map[int]*wssapi.Set
@@ -107,7 +107,7 @@ func SendWsControl(conn *websocket.Conn, ctrlType int, data []byte) (err error) 
 	return conn.WriteMessage(websocket.BinaryMessage, dataSend)
 }
 
-//SendWsStatus code to client
+// SendWsStatus code to client
 func SendWsStatus(conn *websocket.Conn, level, code string, req int) (err error) {
 	st := &stResult{Level: level, Code: code, Req: req}
 	dataJSON, err := json.Marshal(st)

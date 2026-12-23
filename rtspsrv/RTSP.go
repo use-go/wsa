@@ -11,7 +11,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//RTSP Descriptions
+// RTSP Descriptions
 const (
 	RTSPVer             = "RTSP/1.0"
 	RTSPEndLine         = "\r\n"

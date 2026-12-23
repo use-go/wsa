@@ -16,7 +16,7 @@ type EveAddSource struct {
 	StreamName string
 	RemoteIp   net.Addr
 	Producer   wssapi.MsgHandler
-	ID         int64      //outPut
+	ID         int64             //outPut
 	SrcObj     wssapi.MsgHandler //out
 }
 

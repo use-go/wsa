@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-
 package utils
 
 import (
@@ -10,14 +9,14 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"github.com/use-go/websocket-streamserver/logger"
 	"io"
 	"io/ioutil"
 	"os"
 	"reflect"
-	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//CheckDirectory in FS
+// CheckDirectory in FS
 func CheckDirectory(dir string) (bool, error) {
 	_, err := os.Stat(dir)
 	if err == nil {
@@ -55,8 +54,7 @@ func ReadFileAll(filename string) (data []byte, err error) {
 	return
 }
 
-
-//GenerateGUID to Get a GUID
+// GenerateGUID to Get a GUID
 func GenerateGUID() string {
 	b := make([]byte, 48)
 	if _, err := io.ReadFull(rand.Reader, b); err != nil {

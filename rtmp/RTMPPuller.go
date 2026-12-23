@@ -10,16 +10,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/wssapi"
-	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/events/eLiveListCtrl"
 	"github.com/use-go/websocket-streamserver/events/eRTMPEvent"
 	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
+	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//RTMPPuller struct
+// RTMPPuller struct
 type RTMPPuller struct {
 	rtmp       RTMP
 	parent     wssapi.MsgHandler
@@ -32,7 +32,7 @@ type RTMPPuller struct {
 	metaDatas  *list.List
 }
 
-//PullRTMPLive From Server
+// PullRTMPLive From Server
 func PullRTMPLive(task *eRTMPEvent.EvePullRTMPStream) {
 	rtmppuller := &RTMPPuller{}
 	msg := &wssapi.Msg{}
@@ -41,7 +41,7 @@ func PullRTMPLive(task *eRTMPEvent.EvePullRTMPStream) {
 	rtmppuller.Start(nil)
 }
 
-//Init Action
+// Init Action
 func (rtmppuller *RTMPPuller) Init(msg *wssapi.Msg) (err error) {
 	rtmppuller.pullParams = msg.Param1.(*eRTMPEvent.EvePullRTMPStream).Copy()
 	rtmppuller.initRTMPLink()
@@ -73,7 +73,7 @@ func (rtmppuller *RTMPPuller) initRTMPLink() {
 	logger.LOGD(rtmppuller.rtmp.Link.TcUrl)
 }
 
-//Start Action
+// Start Action
 func (rtmppuller *RTMPPuller) Start(msg *wssapi.Msg) (err error) {
 	defer func() {
 		if err != nil {
@@ -114,7 +114,7 @@ func (rtmppuller *RTMPPuller) Start(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Stop Action
+// Stop Action
 func (rtmppuller *RTMPPuller) Stop(msg *wssapi.Msg) (err error) {
 	//stop pull
 	logger.LOGT("stop rtmppuller")
@@ -528,7 +528,7 @@ func (rtmppuller *RTMPPuller) handleRTMPResult(amfobj *AMF0Object) (err error) {
 	return
 }
 
-//CreatePlaySRC for stream
+// CreatePlaySRC for stream
 func (rtmppuller *RTMPPuller) CreatePlaySRC() {
 	if rtmppuller.src == nil {
 		taskGet := &eStreamerEvent.EveGetSource{}

@@ -5,13 +5,13 @@ import (
 	"errors"
 )
 
-//Task type of the msg
+// Task type of the msg
 type Task interface {
 	Receiver() string
 	Type() string
 }
 
-//Msg type content of the websocket
+// Msg type content of the websocket
 type Msg struct {
 	Type    string // MSG Type to handle different Event
 	Version string
@@ -20,7 +20,7 @@ type Msg struct {
 	Params  *list.List
 }
 
-//MsgHandler : interface for websocket msg
+// MsgHandler : interface for websocket msg
 type MsgHandler interface {
 	Init(msg *Msg) error
 	Start(msg *Msg) error
@@ -33,12 +33,12 @@ type MsgHandler interface {
 
 var handler MsgHandler
 
-//SetHandler to associate the action handler for some object
+// SetHandler to associate the action handler for some object
 func SetHandler(hdlr MsgHandler) {
 	handler = hdlr
 }
 
-//HandleTask to deal Task from service bus
+// HandleTask to deal Task from service bus
 func HandleTask(task Task) error {
 	if handler != nil {
 		return handler.HandleTask(task)

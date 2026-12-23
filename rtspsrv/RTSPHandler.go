@@ -20,11 +20,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//RTSPHandler Of RTSP service
+// RTSPHandler Of RTSP service
 type RTSPHandler struct {
 	conn        net.Conn
 	mutexConn   sync.Mutex
@@ -101,7 +101,7 @@ func (trackinfo *trackInfo) reset() {
 	}
 }
 
-//Init RTSP Handler
+// Init RTSP Handler
 func (rtspHandler *RTSPHandler) Init(msg *wssapi.Msg) (err error) {
 	rtspHandler.session = utils.GenerateGUID()
 	rtspHandler.sinkAdded = false
@@ -111,12 +111,12 @@ func (rtspHandler *RTSPHandler) Init(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Start RTSP handler
+// Start RTSP handler
 func (rtspHandler *RTSPHandler) Start(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//Stop RTSP handler
+// Stop RTSP handler
 func (rtspHandler *RTSPHandler) Stop(msg *wssapi.Msg) (err error) {
 	rtspHandler.isPlaying = false
 	rtspHandler.waitPlaying.Wait()
@@ -124,17 +124,17 @@ func (rtspHandler *RTSPHandler) Stop(msg *wssapi.Msg) (err error) {
 	return
 }
 
-//GetType return   name of current handler
+// GetType return   name of current handler
 func (rtspHandler *RTSPHandler) GetType() string {
 	return "RTSPHandler"
 }
 
-//HandleTask not implemention
+// HandleTask not implemention
 func (rtspHandler *RTSPHandler) HandleTask(task wssapi.Task) (err error) {
 	return
 }
 
-//ProcessMessage clssfiy the action type
+// ProcessMessage clssfiy the action type
 func (rtspHandler *RTSPHandler) ProcessMessage(msg *wssapi.Msg) (err error) {
 	switch msg.Type {
 	case wssapi.MsgFlvTag:
@@ -656,7 +656,7 @@ func (rtspHandler *RTSPHandler) sendRTCP(track *trackInfo, rtpTime uint32) {
 	}
 }
 
-//packetization-mode 1
+// packetization-mode 1
 func (rtspHandler *RTSPHandler) generateH264RTPPackets(tag *flv.FlvTag, beginTime uint32, track *trackInfo) (rtpPkts *list.List) {
 	payLoadSize := RTPMTU
 	if track.transPort == "tcp" {
@@ -830,7 +830,6 @@ func (rtspHandler *RTSPHandler) stopPlayThread() {
 
 /*
 2byte au-header-length
-
 */
 func (rtspHandler *RTSPHandler) generateAACRTPPackets(tag *flv.FlvTag, beginTime uint32, track *trackInfo) (rtpPkts *list.List) {
 	payloadSize := RTPMTU - 4

@@ -3,13 +3,13 @@ package dash
 import (
 	"encoding/xml"
 	"fmt"
-	"time"
-    "strconv"
 	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"	
-	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/mediatype/aac"
+	"github.com/use-go/websocket-streamserver/mediatype/flv"
 	"github.com/use-go/websocket-streamserver/mediatype/h264"
+	"github.com/use-go/websocket-streamserver/utils"
+	"strconv"
+	"time"
 )
 
 // const string for media description
@@ -65,7 +65,7 @@ type SegmentTemplateXML struct {
 	SegmentTimeline *SegmentTimelineXML `xml:"SegmentTimeline,omitempty"`
 }
 
-//SegmentTimelineXML from file
+// SegmentTimelineXML from file
 type SegmentTimelineXML struct {
 	S []SegmentTimelineDesc `xml:"S"`
 }
@@ -77,7 +77,7 @@ type SegmentTimelineDesc struct {
 	R string `xml:"r,attr,omitempty"` //repreat count default 0
 }
 
-//RepresentationXML file
+// RepresentationXML file
 type RepresentationXML struct {
 	ID                string `xml:"id,attr"`
 	Bandwidth         string `xml:"bandwidth,attr"`
@@ -87,7 +87,7 @@ type RepresentationXML struct {
 	AudioSamplingRate string `xml:"audioSamplingRate,attr,omitempty"`
 }
 
-//AudioChannelConfigurationXML file
+// AudioChannelConfigurationXML file
 type AudioChannelConfigurationXML struct {
 	SchemeIdUri string `xml:"schemeIdUri,attr"`
 	Value       int    `xml:"value,attr"`
@@ -114,8 +114,8 @@ func generatePTime(year, month, day, hour, minute, sec, mill int) string {
 
 func (dashMpdCreater *mpdCreater) GetXML(id string, startNumber int) (buf []byte) {
 	mpd := &MPD{ID: id,
-		Profiles: ProfileISOLive,
-		Type:     dynamicMPD,
+		Profiles:              ProfileISOLive,
+		Type:                  dynamicMPD,
 		AvailabilityStartTime: dashMpdCreater.avaStartTime}
 	t := time.Now()
 	mpd.PublishTime = t.Format("2006-01-02T15:04:05.000Z")

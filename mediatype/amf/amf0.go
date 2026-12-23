@@ -10,7 +10,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//Data Type of AMF Data
+// Data Type of AMF Data
 const (
 	TAMF0Number        = 0x00
 	TAMF0Boolean       = 0x01
@@ -296,7 +296,7 @@ func (amf0Encoder *AMF0Encoder) encodeProp(prop *AMF0Property) (data []byte) {
 	return
 }
 
-//解码
+// 解码
 func AMF0DecodeInt16(data []byte) (ret uint16, err error) {
 	err = binary.Read(bytes.NewReader(data), binary.BigEndian, &ret)
 	return ret, err

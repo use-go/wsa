@@ -10,10 +10,10 @@ const (
 )
 
 type EveAddSink struct {
-	StreamName string     //in
-	SinkId     string     //in
+	StreamName string            //in
+	SinkId     string            //in
 	Sinker     wssapi.MsgHandler //in
-	Added      bool       //out
+	Added      bool              //out
 }
 
 func (eveAddSink *EveAddSink) Receiver() string {

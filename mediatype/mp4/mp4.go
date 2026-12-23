@@ -1,15 +1,15 @@
 package mp4
 
-//MP4D TAG TYPE
+// MP4D TAG TYPE
 const (
 	MP4ESDescrTag          = 0x03
 	MP4DecConfigDescrTag   = 0x04
 	MP4DecSpecificDescrTag = 0x05
 )
 
-//CodecID
+// CodecID
 const (
-	CodecIDMovText          = 0x08
+	CodecIDMovText           = 0x08
 	CodecIDMPEG4             = 0x20
 	CodecIDH264              = 0x21
 	CodecIDAAC               = 0x40

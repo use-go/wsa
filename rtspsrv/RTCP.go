@@ -10,7 +10,7 @@ import (
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//RTCP Cmd Type
+// RTCP Cmd Type
 const (
 	RTCPSR   = 200
 	RTCPRR   = 201
@@ -19,7 +19,7 @@ const (
 	RTCPAPP  = 204
 )
 
-//RTCPPacket Type
+// RTCPPacket Type
 type RTCPPacket struct {
 	version              byte  //2
 	padding              bool  //1
@@ -29,7 +29,7 @@ type RTCPPacket struct {
 	body                 interface{}
 }
 
-//RTCPHeaderSR struct
+// RTCPHeaderSR struct
 type RTCPHeaderSR struct {
 	ssrc            uint32
 	ntpTimestampMSW uint32 //从1900到现在的秒数 不是1970
@@ -40,7 +40,7 @@ type RTCPHeaderSR struct {
 	reportBlock     []RTCPHeaderReportBlock
 }
 
-//RTCPHeaderReportBlock struct
+// RTCPHeaderReportBlock struct
 type RTCPHeaderReportBlock struct {
 	ssrc           uint32
 	fractLost      byte   //8
@@ -51,16 +51,16 @@ type RTCPHeaderReportBlock struct {
 	delayLastSR    uint32
 }
 
-//RTCPHeaderRR Description
+// RTCPHeaderRR Description
 type RTCPHeaderRR struct {
 	reportBlock []RTCPHeaderReportBlock
 }
 
-//RTCPHeaderSDES Description
+// RTCPHeaderSDES Description
 type RTCPHeaderSDES struct {
 }
 
-//RTCPHeaderBYE  Description
+// RTCPHeaderBYE  Description
 type RTCPHeaderBYE struct {
 }
 

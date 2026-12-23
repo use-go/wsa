@@ -20,7 +20,7 @@ type SessionSection struct {
 	BandwidthInformation  string
 }
 
-//ParseSDP Cotent
+// ParseSDP Cotent
 func ParseSDP(r io.Reader) (SessionSection, error) {
 	var packet SessionSection
 	s := bufio.NewScanner(r)
