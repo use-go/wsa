@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
@@ -14,6 +15,7 @@ type adminLoginHandler struct {
 	route     string
 	AuthToken string
 	isLogin   bool
+	mu        sync.RWMutex
 }
 
 type adminLoginData struct {
@@ -21,9 +23,22 @@ type adminLoginData struct {
 	password string
 }
 
-//LoginHandler for user
+// LoginHandler for user
 var LoginHandler *adminLoginHandler
 var loginData *adminLoginData
+
+func (alh *adminLoginHandler) getAuth() (token string, ok bool) {
+	alh.mu.RLock()
+	defer alh.mu.RUnlock()
+	return alh.AuthToken, alh.isLogin
+}
+
+func (alh *adminLoginHandler) setAuth(token string) {
+	alh.mu.Lock()
+	alh.AuthToken = token
+	alh.isLogin = true
+	alh.mu.Unlock()
+}
 
 func (alh *adminLoginHandler) init(data *wssapi.Msg) (err error) {
 	lgdata := data.Param1.(adminLoginData)
@@ -59,8 +74,7 @@ func (alh *adminLoginHandler) handleLoginRequest(w http.ResponseWriter, req *htt
 		if len(username) > 0 && len(password) > 0 {
 			ispass, authToken := compAuth(username, password)
 			if ispass {
-				alh.isLogin = true
-				alh.AuthToken = authToken
+				alh.setAuth(authToken)
 				responseData, err := passAuthResponseData(authToken)
 				SendResponse(responseData, err, w)
 			} else {
@@ -74,7 +88,7 @@ func (alh *adminLoginHandler) handleLoginRequest(w http.ResponseWriter, req *htt
 	}
 }
 
-//login sucess response
+// login sucess response
 func passAuthResponseData(authToken string) ([]byte, error) {
 	result := &LoginResponseData{}
 	result.Code = WSSRequestOK

@@ -6,8 +6,8 @@ import (
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
 )
 
-//may be aac or mp3 or other
-//first support aac
+// may be aac or mp3 or other
+// first support aac
 type audioCache struct {
 	audioType int
 	aacCache  *aac.AACCreater
@@ -38,5 +38,4 @@ func (audio *audioCache) Flush() (data []byte) {
 	} else {
 		return nil
 	}
-	return nil
 }

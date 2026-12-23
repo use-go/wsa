@@ -283,13 +283,16 @@ func (amf0Encoder *AMF0Encoder) encodeProp(prop *AMF0Property) (data []byte) {
 	return
 }
 
-//解码
+// 解码
 func AMF0DecodeInt16(data []byte) (ret uint16, err error) {
 	err = binary.Read(bytes.NewReader(data), binary.BigEndian, &ret)
 	return ret, err
 }
 
 func AMF0DecodeInt24(data []byte) (ret uint32, err error) {
+	if len(data) < 3 {
+		return 0, errors.New("no enough data for int24")
+	}
 	ret = ((uint32(data[0])) << 16) | ((uint32(data[1])) << 8) | ((uint32(data[2])) << 0)
 	return ret, nil
 }
@@ -300,7 +303,7 @@ func AMF0DecodeInt32(data []byte) (ret uint32, err error) {
 }
 
 func AMF0DecodeInt32LE(data []byte) (ret uint32, err error) {
-	err = binary.Read(bytes.NewReader(data), binary.LittleEndian, &err)
+	err = binary.Read(bytes.NewReader(data), binary.LittleEndian, &ret)
 	return ret, err
 }
 
@@ -310,6 +313,9 @@ func AMF0DecodeNumber(data []byte) (ret float64, err error) {
 }
 
 func AMF0DecodeBoolean(data []byte) (ret bool, err error) {
+	if len(data) < 1 {
+		return false, errors.New("no enough data for boolean")
+	}
 	if data[0] == 0 {
 		ret = false
 	} else {
@@ -323,6 +329,9 @@ func AMF0DecodeString(data []byte) (ret string, err error) {
 	if err != nil {
 		return ret, err
 	}
+	if len(data) < 2 {
+		return "", errors.New("no enough data for string")
+	}
 	tmpArray := make([]byte, strLength)
 	_, err = bytes.NewReader(data[2:]).Read(tmpArray)
 	ret = string(tmpArray)
@@ -333,6 +342,9 @@ func AMFDecodeLongString(data []byte) (ret string, err error) {
 	strLength, err := AMF0DecodeInt32(data)
 	if err != nil {
 		return ret, err
+	}
+	if len(data) < 4 {
+		return "", errors.New("no enough data for long string")
 	}
 	tmpArray := make([]byte, strLength)
 	_, err = bytes.NewReader(data[4:]).Read(tmpArray)
@@ -362,16 +374,16 @@ func amf0DecodeObj(data []byte, decodeName bool) (ret *AMF0Object, sizeUsed int3
 		if err != nil {
 			break
 		}
-		propGeted, bytesUsed, err := amf0DecodeProp(data[start:], decodeName)
+		propGeted, bytesUsed, decodeErr := amf0DecodeProp(data[start:], decodeName)
+		err = decodeErr
 		if err != nil {
 			break
 		}
 		if propGeted == nil || bytesUsed < 1 {
 			break
-		} else {
-			start += bytesUsed
-			ret.Props.PushBack(propGeted)
 		}
+		start += bytesUsed
+		ret.Props.PushBack(propGeted)
 
 	}
 	if err != nil {
@@ -387,6 +399,10 @@ func amf0DecodeProp(data []byte, decodeName bool) (ret *AMF0Property, sizeUsed i
 	ret = &AMF0Property{}
 	sizeUsed = 0
 	err = nil
+
+	if len(data) == 0 {
+		return ret, sizeUsed, errors.New("no enough data for amf0 prop")
+	}
 
 	if decodeName {
 		if len(data) < 4 {
@@ -404,6 +420,9 @@ func amf0DecodeProp(data []byte, decodeName bool) (ret *AMF0Property, sizeUsed i
 		sizeUsed += int32(2 + nameSize)
 	}
 
+	if int(sizeUsed) >= len(data) {
+		return ret, sizeUsed, errors.New("no enough data for amf0 prop type")
+	}
 	ret.PropType = int32(data[sizeUsed])
 	sizeUsed += 1
 
@@ -415,6 +434,9 @@ func amf0DecodeProp(data []byte, decodeName bool) (ret *AMF0Property, sizeUsed i
 		}
 		sizeUsed += 8
 	case TAMF0Boolean:
+		if int(sizeUsed) >= len(data) {
+			return ret, sizeUsed, errors.New("no enough data for amf0 boolean")
+		}
 		if data[sizeUsed] == 0 {
 			ret.Value.BoolValue = false
 		} else {

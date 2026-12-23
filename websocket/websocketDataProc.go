@@ -24,14 +24,14 @@ func (websockHandler *websocketHandler) addSource(streamName string) (id int, sr
 		logger.LOGE("add source " + streamName + " failed")
 		return
 	}
-	websockHandler.hasSource = true
+	websockHandler.setHasSource(true)
 	return
 }
 
 func (websockHandler *websocketHandler) delSource(streamName string, id int) (err error) {
 	taskDelSrc := &eStreamerEvent.EveDelSource{StreamName: streamName, ID: int64(id)}
 	err = wssapi.HandleTask(taskDelSrc)
-	websockHandler.hasSource = false
+	websockHandler.setHasSource(false)
 	if err != nil {
 		logger.LOGE("del source " + streamName + " failed:" + err.Error())
 		return
@@ -46,14 +46,14 @@ func (websockHandler *websocketHandler) addSink(streamName, clientID string, sin
 		logger.LOGE(fmt.Sprintf("add sink %s %s failed :%s", streamName, clientID, err.Error()))
 		return
 	}
-	websockHandler.hasSink = taskAddsink.Added
+	websockHandler.setHasSink(taskAddsink.Added)
 	return
 }
 
 func (websockHandler *websocketHandler) delSink(streamName, clientID string) (err error) {
 	taskDelSink := &eStreamerEvent.EveDelSink{StreamName: streamName, SinkId: clientID}
 	err = wssapi.HandleTask(taskDelSink)
-	websockHandler.hasSink = false
+	websockHandler.setHasSink(false)
 	if err != nil {
 		logger.LOGE(fmt.Sprintf("del sink %s %s failed:\n%s", streamName, clientID, err.Error()))
 	}
@@ -62,7 +62,7 @@ func (websockHandler *websocketHandler) delSink(streamName, clientID string) (er
 }
 
 func (websockHandler *websocketHandler) appendFlvTag(tag *flv.FlvTag) (err error) {
-	if false == websockHandler.isPlaying {
+	if !websockHandler.getPlaying() {
 		err = errors.New("websocket client not playing")
 		logger.LOGE(err.Error())
 		return
@@ -110,6 +110,9 @@ func (websockHandler *websocketHandler) appendFlvTag(tag *flv.FlvTag) (err error
 	tag.Timestamp -= websockHandler.stPlay.beginTime
 	websockHandler.stPlay.mutexCache.Lock()
 	defer websockHandler.stPlay.mutexCache.Unlock()
+	if websockHandler.stPlay.cache.Len() >= maxPlayCacheSize {
+		websockHandler.stPlay.cache.Remove(websockHandler.stPlay.cache.Front())
+	}
 	websockHandler.stPlay.cache.PushBack(tag)
 
 	return

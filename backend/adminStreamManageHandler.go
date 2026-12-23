@@ -43,14 +43,19 @@ func (asmh *adminStreamManageHandler) ServeHTTP(w http.ResponseWriter, req *http
 }
 
 func (asmh *adminStreamManageHandler) handleStreamManageRequest(w http.ResponseWriter, req *http.Request) {
-	if !LoginHandler.isLogin {
-		doManage(w, req)
-		//response, err := BadRequest(WSSNotLogin, "please login")
-		//SendResponse(response, err, w)
+	if LoginHandler == nil {
+		response, err := BadRequest(WSSNotLogin, "please login")
+		SendResponse(response, err, w)
+		return
+	}
+	authToken, isLogin := LoginHandler.getAuth()
+	if !isLogin {
+		response, err := BadRequest(WSSNotLogin, "please login")
+		SendResponse(response, err, w)
 		return
 	}
 	requestData := getRequestData(req)
-	if requestData.Action.ActionToken != LoginHandler.AuthToken {
+	if requestData.Action.ActionToken != authToken {
 		response, err := BadRequest(WSSUserAuthError, "Auth error")
 		SendResponse(response, err, w)
 		return
@@ -64,9 +69,9 @@ func getRequestData(req *http.Request) streamManageRequestData {
 	code := req.PostFormValue("action_code")
 	codeInt, err := strconv.Atoi(code)
 	if err != nil {
-		data.Action.ActionCode = codeInt
-	} else {
 		data.Action.ActionCode = -1
+	} else {
+		data.Action.ActionCode = codeInt
 	}
 	data.Action.ActionToken = req.PostFormValue("action_token")
 	return data
@@ -141,7 +146,8 @@ func doShowAllStream(w http.ResponseWriter) {
 
 // get one stream player
 // exp: "ws:127.0.0.1:8080/ws/live/hks"
-// 		"live_name should be "live/hks""
+//
+//	"live_name should be "live/hks""
 func doGetLivePlayerCount(w http.ResponseWriter, req *http.Request) {
 	liveName := req.FormValue("live_name")
 	if len(liveName) <= 0 {
@@ -191,12 +197,15 @@ func doDelSource(w http.ResponseWriter, r *http.Request) {
 func doGetSource(w http.ResponseWriter, r *http.Request) {
 }
 
-//Enable BlackList
+// Enable BlackList
 // need form data " opcode = 1
-// 					opcode 1 for enable blacklist
-//		  			other for disable blacklist
-//bwcode : 0 for black
-//	  	 : 1 for white
+//
+//				opcode 1 for enable blacklist
+//	  			other for disable blacklist
+//
+// bwcode : 0 for black
+//
+//	: 1 for white
 func enableBlackOrWhiteList(bwcode int, w http.ResponseWriter, req *http.Request) {
 	code := req.FormValue("opcode")
 	eve := eLiveListCtrl.EveEnableBlackList{}
@@ -230,12 +239,15 @@ func enableBlackOrWhiteList(bwcode int, w http.ResponseWriter, req *http.Request
 	sendSuccessResponse("op success", nil, w)
 }
 
-//setBlacklist
-//need formdata " list=xxx|xxxx|xxxx&opcode=1
-//				" | to split names
-//				" opcode 1 for add 0 for del
-//bwcode : 0 for black
-//	  	 : 1 for white
+// setBlacklist
+// need formdata " list=xxx|xxxx|xxxx&opcode=1
+//
+//	" | to split names
+//	" opcode 1 for add 0 for del
+//
+// bwcode : 0 for black
+//
+//	: 1 for white
 func setBlackOrWhiteList(bwcode int, w http.ResponseWriter, req *http.Request) {
 	str := req.FormValue("list")
 	opcode := req.FormValue("opcode")

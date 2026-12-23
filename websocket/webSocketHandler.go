@@ -17,6 +17,10 @@ import (
 
 const (
 	wsHandler = "websocketHandler"
+
+	// maxPlayCacheSize bounds the per-player FLV cache so a slow WebSocket
+	// consumer cannot grow memory without limit.
+	maxPlayCacheSize = 256
 )
 
 type websocketHandler struct {
@@ -81,9 +85,9 @@ func (websockHandler *websocketHandler) HandleTask(task wssapi.Task) (err error)
 func (websockHandler *websocketHandler) ProcessMessage(msg *wssapi.Msg) (err error) {
 	switch msg.Type {
 	case wssapi.MsgGetSourceNotify:
-		websockHandler.hasSink = true
+		websockHandler.setHasSink(true)
 	case wssapi.MsgGetSourceFailed:
-		websockHandler.hasSink = false
+		websockHandler.setHasSink(false)
 		websockHandler.sendWsStatus(websockHandler.conn, WSStatusError, NetStreamPlayFailed, 0)
 	case wssapi.MsgFlvTag:
 		tag := msg.Param1.(*flv.FlvTag)
@@ -99,7 +103,7 @@ func (websockHandler *websocketHandler) ProcessMessage(msg *wssapi.Msg) (err err
 	return
 }
 
-//handle the binary message
+// handle the binary message
 func (websockHandler *websocketHandler) processWSMessage(data []byte) (err error) {
 	if nil == data || len(data) < 4 {
 		websockHandler.Stop(nil)
@@ -150,21 +154,56 @@ func (websockHandler *playInfo) addInitPkts() {
 	}
 }
 
+func (websockHandler *websocketHandler) getPlaying() bool {
+	websockHandler.mutexPlaying.RLock()
+	defer websockHandler.mutexPlaying.RUnlock()
+	return websockHandler.isPlaying
+}
+
+func (websockHandler *websocketHandler) setPlaying(v bool) {
+	websockHandler.mutexPlaying.Lock()
+	websockHandler.isPlaying = v
+	websockHandler.mutexPlaying.Unlock()
+}
+
+func (websockHandler *websocketHandler) getHasSink() bool {
+	websockHandler.mutexbSink.RLock()
+	defer websockHandler.mutexbSink.RUnlock()
+	return websockHandler.hasSink
+}
+
+func (websockHandler *websocketHandler) setHasSink(v bool) {
+	websockHandler.mutexbSink.Lock()
+	websockHandler.hasSink = v
+	websockHandler.mutexbSink.Unlock()
+}
+
+func (websockHandler *websocketHandler) getHasSource() bool {
+	websockHandler.mutexbSource.RLock()
+	defer websockHandler.mutexbSource.RUnlock()
+	return websockHandler.hasSource
+}
+
+func (websockHandler *websocketHandler) setHasSource(v bool) {
+	websockHandler.mutexbSource.Lock()
+	websockHandler.hasSource = v
+	websockHandler.mutexbSource.Unlock()
+}
+
 func (websockHandler *websocketHandler) startPlay() {
 	websockHandler.stPlay.reset()
-	websockHandler.isPlaying = true
+	websockHandler.setPlaying(true)
+	websockHandler.waitPlaying.Add(1)
 	go websockHandler.threadPlay()
 }
 
 func (websockHandler *websocketHandler) threadPlay() {
-	websockHandler.isPlaying = true
-	websockHandler.waitPlaying.Add(1)
 	defer func() {
 		websockHandler.waitPlaying.Done()
 		websockHandler.stPlay.reset()
 	}()
 	fmp4Creater := &mp4.FMP4Creater{}
-	for true == websockHandler.isPlaying {
+	for websockHandler.getPlaying() {
 		websockHandler.stPlay.mutexCache.Lock()
 		if websockHandler.stPlay.cache == nil || websockHandler.stPlay.cache.Len() == 0 {
 			websockHandler.stPlay.mutexCache.Unlock()
@@ -181,7 +220,7 @@ func (websockHandler *websocketHandler) threadPlay() {
 			err := websockHandler.sendWsControl(websockHandler.conn, WSCOnMetaData, tag.Data)
 			if err != nil {
 				logger.LOGE(err.Error())
-				websockHandler.isPlaying = false
+				websockHandler.setPlaying(false)
 			}
 			continue
 		}
@@ -190,14 +229,14 @@ func (websockHandler *websocketHandler) threadPlay() {
 			err := websockHandler.sendFmp4Slice(slice)
 			if err != nil {
 				logger.LOGE(err.Error())
-				websockHandler.isPlaying = false
+				websockHandler.setPlaying(false)
 			}
 		}
 	}
 }
 
 func (websockHandler *websocketHandler) stopPlay() {
-	websockHandler.isPlaying = false
+	websockHandler.setPlaying(false)
 	websockHandler.waitPlaying.Wait()
 	websockHandler.stPlay.reset()
 	websockHandler.sendWsStatus(websockHandler.conn, WSStatusStatus, NetStreamPlayStop, 0)

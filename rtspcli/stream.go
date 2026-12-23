@@ -6,13 +6,13 @@ import (
 	"fmt"
 
 	"github.com/nareix/joy4/av"
-	"github.com/nareix/joy4/format/rtsp/sdp"
+	"github.com/use-go/websocket-streamserver/rtspsrv/sdp"
 )
 
-//Stream info
+// Stream info
 type Stream struct {
 	av.CodecData
-	Sdp sdp.Media
+	Sdp sdp.SDPInfo
 
 	// h264
 	fuBuffer []byte
@@ -24,12 +24,12 @@ type Stream struct {
 	timestamp uint32
 }
 
-//IsAudio Check Audio
+// IsAudio Check Audio
 func (strem Stream) IsAudio() bool {
 	return strem.Sdp.AVType == "audio"
 }
 
-//IsVideo Check Video
+// IsVideo Check Video
 func (strem Stream) IsVideo() bool {
 	return strem.Sdp.AVType == "video"
 }

@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 )
 
-//not support large box now
+// not support large box now
 type Box struct {
 	boxType      []byte
 	version      uint8
@@ -42,11 +42,11 @@ func (box *Box) Flush() []byte {
 		box.boxSize += uint32(box.writer.Len())
 	}
 	writer := bytes.Buffer{}
-	binary.Write(writer, binary.BigEndian, box.boxSize)
+	binary.Write(&writer, binary.BigEndian, box.boxSize)
 	writer.Write(box.boxType)
 
 	if 1 == box.boxSize {
-		binary.Write(writer, binary.BigEndian, box.boxLargeSize)
+		binary.Write(&writer, binary.BigEndian, box.boxLargeSize)
 	}
 	if box.fullBox {
 		writer.WriteByte(byte(box.version))
@@ -64,15 +64,15 @@ func (box *Box) Flush() []byte {
 }
 
 func (box *Box) Push8Bytes(data uint64) {
-	binary.Write(box.writer, binary.BigEndian, data)
+	binary.Write(&box.writer, binary.BigEndian, data)
 }
 
 func (box *Box) Push4Bytes(data uint32) {
-	binary.Write(box.writer, binary.BigEndian, data)
+	binary.Write(&box.writer, binary.BigEndian, data)
 }
 
 func (box *Box) Push2Bytes(data uint16) {
-	binary.Write(box.writer, binary.BigEndian, data)
+	binary.Write(&box.writer, binary.BigEndian, data)
 }
 
 func (box *Box) PushByte(data byte) {

@@ -8,8 +8,8 @@ import (
 
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 type streamSource struct {
@@ -53,10 +53,12 @@ func (source *streamSource) HandleTask(task wssapi.Task) (err error) {
 func (source *streamSource) ProcessMessage(msg *wssapi.Msg) (err error) {
 	switch msg.Type {
 	case wssapi.MsgFlvTag:
-		if false == source.bProducer {
+		tag := msg.Param1.(*flv.FlvTag)
+		source.mutexSink.Lock()
+		defer source.mutexSink.Unlock()
+		if !source.bProducer {
 			return errors.New("src may closed or invalid")
 		}
-		tag := msg.Param1.(*flv.FlvTag)
 		switch tag.TagType {
 		case flv.FlvTagAudio:
 			if source.audioHeader == nil {
@@ -77,8 +79,6 @@ func (source *streamSource) ProcessMessage(msg *wssapi.Msg) (err error) {
 				source.metadata = tag.Copy()
 			}
 		}
-		source.mutexSink.RLock()
-		defer source.mutexSink.RUnlock()
 		for k, v := range source.sinks {
 			err = v.ProcessMessage(msg)
 			if err != nil {
@@ -96,40 +96,48 @@ func (source *streamSource) ProcessMessage(msg *wssapi.Msg) (err error) {
 }
 
 func (source *streamSource) HasProducer() bool {
+	source.mutexSink.RLock()
+	defer source.mutexSink.RUnlock()
 	return source.bProducer
 }
 
 func (source *streamSource) SetProducer(status bool) (remove bool) {
+	source.mutexSink.Lock()
 	if status == source.bProducer {
+		source.mutexSink.Unlock()
 		return
 	}
 	source.bProducer = status
-	if source.bProducer == false {
+	if !source.bProducer {
+		producer := source.dataProducer
+		source.dataProducer = nil
+		source.clearCacheLocked()
+		sinks := make([]*streamSink, 0, len(source.sinks))
+		for _, v := range source.sinks {
+			sinks = append(sinks, v)
+		}
+		remove = len(source.sinks) == 0
+		source.mutexSink.Unlock()
+
 		//通知生产者
-		logger.LOGD(source.dataProducer)
-		if utils.InterfaceValid(source.dataProducer) {
+		if utils.InterfaceValid(producer) {
 			logger.LOGD("force closed")
 			msg := &wssapi.Msg{Type: wssapi.MsgSourceClosedForce}
-			source.dataProducer.ProcessMessage(msg)
-			source.dataProducer = nil
+			producer.ProcessMessage(msg)
 		}
-		//clear cache
-		source.clearCache()
 		//notify sinks stop
-		if 0 == len(source.sinks) {
-			return true
-		}
-		source.mutexSink.RLock()
-		defer source.mutexSink.RUnlock()
-		for _, v := range source.sinks {
+		for _, v := range sinks {
 			v.Stop(nil)
 		}
 		return
 	}
 	//notify sinks start
-	source.mutexSink.RLock()
-	defer source.mutexSink.RUnlock()
+	sinks := make([]*streamSink, 0, len(source.sinks))
 	for _, v := range source.sinks {
+		sinks = append(sinks, v)
+	}
+	source.mutexSink.Unlock()
+	for _, v := range sinks {
 		v.Start(nil)
 	}
 	return
@@ -181,7 +189,7 @@ func (source *streamSource) AddSink(id string, sinker wssapi.MsgHandler) (err er
 	return
 }
 
-func (source *streamSource) clearCache() {
+func (source *streamSource) clearCacheLocked() {
 	logger.LOGT("clear cache")
 	source.metadata = nil
 	source.audioHeader = nil

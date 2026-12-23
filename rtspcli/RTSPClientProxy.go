@@ -11,6 +11,7 @@ package rtspcli
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"regexp"
@@ -21,7 +22,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 )
 
-//Write Data
+// Write Data
 func write(socket net.Conn, message string) (cnt int, err error) {
 
 	count, e := socket.Write([]byte(message))
@@ -31,7 +32,7 @@ func write(socket net.Conn, message string) (cnt int, err error) {
 	return count, nil
 }
 
-//Read Data
+// Read Data
 func read(socket net.Conn) (str string, err error) {
 	buffer := make([]byte, 4096)
 	nb, err := socket.Read(buffer)
@@ -39,10 +40,10 @@ func read(socket net.Conn) (str string, err error) {
 		logger.LOGE("socket read failed", err)
 		return "", errors.New("socket read failed")
 	}
-	 return string(buffer[:nb]), nil
+	return string(buffer[:nb]), nil
 }
 
-//Connect to SS with timeout setting
+// Connect to SS with timeout setting
 func Connect(uri string) (cli *SocketChannel, err error) {
 
 	targetURL, err := parserURL(uri)
@@ -68,7 +69,7 @@ func Connect(uri string) (cli *SocketChannel, err error) {
 	return
 }
 
-//Open Stream
+// Open Stream
 func Open(hostURL string) (cli *SocketChannel, err error) {
 
 	_cli, err := Connect(hostURL)
@@ -111,7 +112,7 @@ func checkRequestContent(content string) (err error) {
 	requestRegex := regexp.MustCompile(`([A-Z]*) (.*) RTSP/(.*)\r\n`)
 	requestParams := requestRegex.FindStringSubmatch(content)
 	if len(requestParams) != 4 {
-		logger.LOGE("Could not understand request: %s", content)
+		logger.LOGE(fmt.Sprintf("Could not understand request: %s", content))
 		return errors.New("Could not understand request")
 	}
 	return
@@ -126,7 +127,7 @@ func parserURL(uri string) (targetURL *url.URL, err error) {
 	// Parse the URL and ensure there are no errors.
 	url, err := url.Parse(uri)
 	if err != nil {
-		logger.LOGE("Could not parse request uri: %s. %s\n", uri, err.Error())
+		logger.LOGE(fmt.Sprintf("Could not parse request uri: %s. %s\n", uri, err.Error()))
 		return nil, err
 	}
 	return url, nil
@@ -145,7 +146,7 @@ func parseRTSPVersion(s string) (proto string, major int, minor int, err error) 
 	return
 }
 
-//Close Socket
+// Close Socket
 func Close(socket net.Conn) (err error) {
 
 	if socket != nil {

@@ -786,7 +786,6 @@ func (tsCreater *TsCreater) getTsCount(dataSize int, addPCR, addDts bool) (tsCou
 		return tsCount, padSize
 	}
 
-	return
 }
 
 func (tsCreater *TsCreater) videoPayload(tag *flv.FlvTag) (payload []byte) {

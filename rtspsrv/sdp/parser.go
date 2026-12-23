@@ -12,7 +12,7 @@ import (
 
 type SDPInfo struct {
 	AVType             string
-	Type               int
+	Type               av.CodecType
 	TimeScale          int
 	Control            string
 	Rtpmap             int
@@ -23,8 +23,7 @@ type SDPInfo struct {
 	IndexLength        int
 }
 
-
-//Decode sdp
+// Decode sdp
 func Decode(content string) (infos []SDPInfo) {
 	var info *SDPInfo
 

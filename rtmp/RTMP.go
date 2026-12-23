@@ -12,12 +12,17 @@ import (
 	"github.com/use-go/websocket-streamserver/utils"
 )
 
-//RTMP Protocol Setting
+// RTMP Protocol Setting
 const (
 	RTMP_protocol_rtmp      = "rtmp"
 	RTMP_Default_chunk_size = 128
 	RTMP_Default_buff_ms    = 500
 	RTMP_better_chunk_size  = 128
+
+	// RTMP_Max_Message_Length bounds a single inbound message body before it is
+	// allocated, and RTMP_Max_Recv_Chunk_Size bounds the per-read chunk buffer.
+	RTMP_Max_Message_Length  = 8 * 1024 * 1024
+	RTMP_Max_Recv_Chunk_Size = 1 * 1024 * 1024
 
 	RTMP_channel_control      = 0x02
 	RTMP_channel_Invoke       = 0x03
@@ -66,7 +71,7 @@ const (
 	RTMP_HEADER_TYPE_3 = 3
 )
 
-//RTMPLink struct
+// RTMPLink struct
 type RTMPLink struct {
 	Protocol    string
 	App         string
@@ -82,7 +87,7 @@ type RTMPLink struct {
 	StopTime    int
 }
 
-//RTMPPacket struct
+// RTMPPacket struct
 type RTMPPacket struct {
 	ChunkStreamID   int32
 	Fmt             byte
@@ -94,7 +99,7 @@ type RTMPPacket struct {
 	BodyReaded      int32
 }
 
-//RTMP Description
+// RTMP Description
 type RTMP struct {
 	Conn                      net.Conn
 	SendChunkSize             uint32
@@ -182,7 +187,6 @@ func (rtmp *RTMP) ReadPacket() (packet *RTMPPacket, err error) {
 			return
 		}
 	}
-	return
 }
 
 func timeAdd(src, delta uint32) (ret uint32) {
@@ -285,6 +289,10 @@ func (rtmp *RTMP) ReadChunk() (packet *RTMPPacket, err error) {
 	if false == ok {
 		logger.LOGF("ok")
 	}
+	if tmpPkt.MessageLength > RTMP_Max_Message_Length {
+		err = fmt.Errorf("rtmp: message length %d exceeds limit %d", tmpPkt.MessageLength, RTMP_Max_Message_Length)
+		return
+	}
 	if tmpPkt.MessageLength == 0 {
 		logger.LOGE("why 0....message length")
 		return
@@ -353,7 +361,7 @@ func (rtmp *RTMP) SendPacket(packet *RTMPPacket, queue bool) (err error) {
 		tmp8 = (packet.Fmt << 6) | byte(1)
 		encoder.AppendByte(tmp8)
 		encoder.AppendByte(byte(packet.ChunkStreamID-64) & 0xff)
-		encoder.AppendByte(byte(packet.ChunkStreamID-64) >> 8)
+		encoder.AppendByte(byte((packet.ChunkStreamID - 64) >> 8))
 	} else {
 		return fmt.Errorf("chunk stream id:%d invalid", packet.ChunkStreamID)
 	}
@@ -413,7 +421,7 @@ func (rtmp *RTMP) SendPacket(packet *RTMPPacket, queue bool) (err error) {
 			tmp8 = (packet.Fmt << 6) | byte(1)
 			encoder3.AppendByte(tmp8)
 			encoder3.AppendByte(byte(packet.ChunkStreamID-64) & 0xff)
-			encoder3.AppendByte(byte(packet.ChunkStreamID-64) >> 8)
+			encoder3.AppendByte(byte((packet.ChunkStreamID - 64) >> 8))
 		}
 		sendSize = packet.MessageLength - bodySended
 		if sendSize > rtmp.SendChunkSize {

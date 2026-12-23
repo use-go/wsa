@@ -58,11 +58,9 @@ func ParseSPS(sps []byte) (width, height, fps int) {
 					for j := 0; j < sizeOfScalingList; j++ {
 						delta_scale := bit.ReadSE()
 						nextScale = (lastScale + delta_scale + 256) % 256
-					}
-					if nextScale == 0 {
-						lastScale = lastScale
-					} else {
-						lastScale = nextScale
+						if nextScale != 0 {
+							lastScale = nextScale
+						}
 					}
 				}
 			}
@@ -164,7 +162,7 @@ func EmulationPrevention(src []byte) (ret []byte) {
 	return ret
 }
 
-//default only one sps pps
+// default only one sps pps
 func GetSpsPpsFromAVC(avc []byte) (sps, pps []byte) {
 	spsSize := ((int(avc[6]) << 8) | (int(avc[7])))
 	sps = make([]byte, spsSize)

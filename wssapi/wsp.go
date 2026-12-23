@@ -22,7 +22,7 @@ const (
 	WSPRtsp    = "RTSP"
 )
 
-//WSPMessage hold a WSP Message
+// WSPMessage hold a WSP Message
 type WSPMessage struct {
 	Msg     string
 	MsgType string
@@ -30,7 +30,7 @@ type WSPMessage struct {
 	Payload string
 }
 
-//WSPInit Msg Package
+// WSPInit Msg Package
 type WSPInit struct {
 	Proto string
 	Host  string
@@ -38,7 +38,7 @@ type WSPInit struct {
 	Seq   uint
 }
 
-//DecodeWSPCtrlMsg decode ctrl msg & classify the msg type
+// DecodeWSPCtrlMsg decode ctrl msg & classify the msg type
 func DecodeWSPCtrlMsg(data []byte) (ret *WSPMessage, err error) {
 
 	if checkWSPData(data) {
@@ -99,10 +99,13 @@ func parsingWSPMsgType(strHeadline string) string {
 	targetArray := headLineFormatReg.FindAllString(strHeadline, -1)
 	logger.LOGD("protocol version : " + strHeadline)
 
+	if len(targetArray) < 2 {
+		return ""
+	}
 	return targetArray[1]
 }
 
-//CheckHeader ok or not
+// CheckHeader ok or not
 func CheckHeader(headers map[string]string) bool {
 	if len(headers) < 2 {
 		return false
@@ -123,7 +126,7 @@ func CheckHeader(headers map[string]string) bool {
 	return false
 }
 
-//EncodeWSPCtrlMsg return client request msg
+// EncodeWSPCtrlMsg return client request msg
 func EncodeWSPCtrlMsg(code, seq string, headers map[string]string, payload string) string {
 
 	msg := "WSP/1.1 " + code + "\r\n"
@@ -136,7 +139,7 @@ func EncodeWSPCtrlMsg(code, seq string, headers map[string]string, payload strin
 	msg += "\r\n"
 	if payload == "" {
 		msg += "\r\n"
-	}else{
+	} else {
 		msg += payload
 	}
 	return msg

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"sync"
 
 	"github.com/gorilla/websocket"
 	"github.com/use-go/websocket-streamserver/logger"
@@ -28,6 +29,10 @@ var (
 	channelIndex   int //channnel order
 	channelSession map[string]*rtspcli.SocketChannel
 	channelList    map[*websocket.Conn]*rtspcli.SocketChannel
+
+	channelMu         sync.Mutex
+	wspTargetsMu      sync.RWMutex
+	allowedWSPTargets = map[string]bool{}
 )
 
 func init() {
@@ -38,7 +43,22 @@ func init() {
 	channelSession = map[string]*rtspcli.SocketChannel{}
 }
 
-//ProcessWSCtrlMessage to deal the RTPS over RTSP
+// AllowWSPTarget adds host to the experimental RTSP-over-WSP proxy target
+// allowlist. The allowlist is empty by default, so the proxy refuses to dial
+// any target until this is called at startup.
+func AllowWSPTarget(host string) {
+	wspTargetsMu.Lock()
+	defer wspTargetsMu.Unlock()
+	allowedWSPTargets[host] = true
+}
+
+func isWSPTargetAllowed(host string) bool {
+	wspTargetsMu.RLock()
+	defer wspTargetsMu.RUnlock()
+	return allowedWSPTargets[host]
+}
+
+// ProcessWSCtrlMessage to deal the RTPS over RTSP
 func (websockHandler *websocketHandler) ProcessWSCtrlMessage(data []byte) (err error) {
 	if nil == data || len(data) < 4 {
 		return errors.New("invalid msg")
@@ -63,6 +83,8 @@ func (websockHandler *websocketHandler) ProcessWSCtrlMessage(data []byte) (err e
 }
 
 func (websockHandler *websocketHandler) checkChannelSession(channelString string) (err error) {
+	channelMu.Lock()
+	defer channelMu.Unlock()
 	if _, exist := channelSession[channelString]; !exist {
 		err = errors.New("Channel information not exist")
 	}
@@ -70,6 +92,8 @@ func (websockHandler *websocketHandler) checkChannelSession(channelString string
 }
 
 func (websockHandler *websocketHandler) checkSocket() (err error) {
+	channelMu.Lock()
+	defer channelMu.Unlock()
 	if _, exist := channelList[websockHandler.conn]; !exist {
 		err = errors.New("Channel socket not exist")
 	}
@@ -87,7 +111,13 @@ func (websockHandler *websocketHandler) procWSPWarp(ctrlMsg *wssapi.WSPMessage) 
 	seqStr := ctrlMsg.Headers["seq"]
 	codeMsg := "200 OK"
 	//forward message to RTSP Srv
-	rspMessage, errr := channelList[websockHandler.conn].Forward(ctrlMsg.Payload)
+	channelMu.Lock()
+	cli := channelList[websockHandler.conn]
+	channelMu.Unlock()
+	if cli == nil {
+		return errors.New("Channel socket not exist")
+	}
+	rspMessage, errr := cli.Forward(ctrlMsg.Payload)
 	if errr != nil {
 		err = errors.New("Protocol Warp handler error: " + errr.Error())
 		codeMsg = "Protocol Warp handler error"
@@ -141,24 +171,38 @@ func (websockHandler *websocketHandler) initChannel(headers map[string]string) (
 	ipStr := headers["host"]
 	portStr := headers["port"]
 
-	encodedIntIP := utils.IP2Int(ipStr)
-	channelIndex++
-	strChannelIndex := strconv.Itoa(channelIndex)
-	encodedIPStr := strconv.Itoa(encodedIntIP)
-	strChannel = ipStr + "-" + strChannelIndex + portStr + " " + encodedIPStr
-	if _, exist := channelSession[strChannel]; !exist {
-
-		rtspURI := "rtsp://" + ipStr + ":" + portStr + "/h264#4cif"
-		channleCli, err := rtspcli.Connect(rtspURI)
-		if err != nil {
-			return "", err
-		}
-		channelSession[strChannel] = channleCli
-		channelList[websockHandler.conn] = channleCli
-		return strChannel, nil
+	if !isWSPTargetAllowed(ipStr) {
+		return "", errors.New("WSP target host not allowed")
 	}
 
-	return "channel error", errors.New("channnel initial error")
+	encodedIntIP := utils.IP2Int(ipStr)
+	encodedIPStr := strconv.Itoa(encodedIntIP)
+
+	channelMu.Lock()
+	channelIndex++
+	strChannelIndex := strconv.Itoa(channelIndex)
+	strChannel = ipStr + "-" + strChannelIndex + portStr + " " + encodedIPStr
+	_, exist := channelSession[strChannel]
+	channelMu.Unlock()
+
+	if exist {
+		return "channel error", errors.New("channnel initial error")
+	}
+
+	rtspURI := "rtsp://" + ipStr + ":" + portStr + "/h264#4cif"
+	channleCli, err := rtspcli.Connect(rtspURI)
+	if err != nil {
+		return "", err
+	}
+
+	channelMu.Lock()
+	defer channelMu.Unlock()
+	if _, exist := channelSession[strChannel]; exist {
+		return "channel error", errors.New("channnel initial error")
+	}
+	channelSession[strChannel] = channleCli
+	channelList[websockHandler.conn] = channleCli
+	return strChannel, nil
 	//create a tcp channel with rtsp server
 	// cli := &websocket.Dialer{}
 	// req := http.Header{}
@@ -466,16 +510,16 @@ func (websockHandler *websocketHandler) ctrlOnMetadata(data []byte) (err error) 
 }
 
 func (websockHandler *websocketHandler) doClose() (err error) {
-	if websockHandler.isPlaying {
+	if websockHandler.getPlaying() {
 		websockHandler.stopPlay()
 	}
-	if websockHandler.hasSink {
+	if websockHandler.getHasSink() {
 		websockHandler.delSink(websockHandler.streamName, websockHandler.clientID)
 	}
 	if websockHandler.isPublish {
 		websockHandler.stopPublish()
 	}
-	if websockHandler.hasSource {
+	if websockHandler.getHasSource() {
 		websockHandler.delSource(websockHandler.streamName, websockHandler.sourceIdx)
 	}
 	return

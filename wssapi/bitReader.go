@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 )
 
-//BitReader read data by bit
+// BitReader read data by bit
 type BitReader struct {
 	buf    []byte
 	curBit int
@@ -20,7 +20,7 @@ func (bitReader *BitReader) Init(data []byte) {
 
 // ReadBit from Array
 func (bitReader *BitReader) ReadBit() int {
-	if bitReader.curBit > (len(bitReader.buf) << 3) {
+	if bitReader.curBit >= (len(bitReader.buf) << 3) {
 		return -1
 	}
 	idx := (bitReader.curBit >> 3)
@@ -29,7 +29,7 @@ func (bitReader *BitReader) ReadBit() int {
 	return int(bitReader.buf[idx]>>uint(8-offset)) & 0x01
 }
 
-//ReadBits from stream
+// ReadBits from stream
 func (bitReader *BitReader) ReadBits(num int) int {
 	r := 0
 	for i := 0; i < num; i++ {
@@ -41,6 +41,9 @@ func (bitReader *BitReader) ReadBits(num int) int {
 // Read32Bits for 32bit
 func (bitReader *BitReader) Read32Bits() uint32 {
 	idx := (bitReader.curBit >> 3)
+	if idx < 0 || idx+4 > len(bitReader.buf) {
+		return 0
+	}
 	var r uint32
 	binary.Read(bytes.NewReader(bitReader.buf[idx:]), binary.BigEndian, &r)
 	bitReader.curBit += 32
@@ -60,7 +63,7 @@ func (bitReader *BitReader) ReadExponentialGolombCode() int {
 	return r
 }
 
-//ReadSE function
+// ReadSE function
 func (bitReader *BitReader) ReadSE() int {
 	r := bitReader.ReadExponentialGolombCode()
 	if (r & 0x01) != 0 {
@@ -71,7 +74,7 @@ func (bitReader *BitReader) ReadSE() int {
 	return r
 }
 
-//CopyBits function
+// CopyBits function
 func (bitReader *BitReader) CopyBits(num int) int {
 	cur := bitReader.curBit
 	r := 0
@@ -82,7 +85,7 @@ func (bitReader *BitReader) CopyBits(num int) int {
 }
 
 func (bitReader *BitReader) copyBit(cur int) int {
-	if cur > (len(bitReader.buf) << 3) {
+	if cur >= (len(bitReader.buf) << 3) {
 		return -1
 	}
 	idx := (cur >> 3)
@@ -90,7 +93,7 @@ func (bitReader *BitReader) copyBit(cur int) int {
 	return int(bitReader.buf[idx]>>uint(8-offset)) & 0x01
 }
 
-//BitsLeft to get left Bits
+// BitsLeft to get left Bits
 func (bitReader *BitReader) BitsLeft() int {
 	return (len(bitReader.buf) << 3) - bitReader.curBit
 }

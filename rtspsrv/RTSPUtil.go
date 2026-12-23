@@ -18,8 +18,8 @@ import (
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
 	"github.com/use-go/websocket-streamserver/mediatype/h264"
 	"github.com/use-go/websocket-streamserver/mediatype/mp3"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 const (
@@ -34,7 +34,7 @@ func init() {
 	rtpPortSet = wssapi.NewSet()
 }
 
-//ReadPacket vlc no heart beat
+// ReadPacket vlc no heart beat
 func ReadPacket(conn net.Conn, timeout bool) (data []byte, err error) {
 	if timeout {
 		logger.LOGT(serviceConfig.TimeoutSec)
@@ -211,7 +211,7 @@ func genH264sdp(data []byte) (sdp string) {
 	numOfSequenceParameterSets := int(data[cur] & 0x1f)
 	cur++
 	for i := 0; i < numOfSequenceParameterSets; i++ {
-		sequenceParameterSetLength := (int(data[cur]<<8) | int(data[cur+1]))
+		sequenceParameterSetLength := (int(data[cur]) << 8) | int(data[cur+1])
 		cur += 2
 		sps = make([]byte, sequenceParameterSetLength)
 		copy(sps, data[cur:cur+sequenceParameterSetLength])
@@ -220,7 +220,7 @@ func genH264sdp(data []byte) (sdp string) {
 	numOfPictureParameterSets := int(data[cur])
 	cur++
 	for i := 0; i < numOfPictureParameterSets; i++ {
-		pictureParameterSetLength := (int(data[cur]<<8) | int(data[cur+1]))
+		pictureParameterSetLength := (int(data[cur]) << 8) | int(data[cur+1])
 		cur += 2
 		pps = make([]byte, pictureParameterSetLength)
 		copy(pps, data[cur:cur+pictureParameterSetLength])

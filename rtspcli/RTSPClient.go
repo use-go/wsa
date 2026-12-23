@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-
 // RTSP请求的格式
 // +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 // | 方法  | <空格>  | URL | <空格>  | 版本  | <回车换行>  |
@@ -19,21 +18,24 @@
 // |  （通常不用）                                         |
 // +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-
 package rtspcli
 
 import (
+	"fmt"
+	"github.com/nareix/joy4/av"
+	"github.com/nareix/joy4/av/pubsub"
+	"github.com/nareix/joy4/codec"
+	"github.com/nareix/joy4/codec/aacparser"
+	"github.com/nareix/joy4/codec/h264parser"
+	"github.com/use-go/websocket-streamserver/rtspsrv/sdp"
 	"io"
 	"net"
 	"net/textproto"
 	"net/url"
-	"fmt"
 	"strings"
-	"github.com/nareix/joy4/av"
-	"github.com/nareix/joy4/av/pubsub"
 )
 
-//SocketChannel info for RTSP Connetction
+// SocketChannel info for RTSP Connetction
 type SocketChannel struct {
 	DebugConn     bool
 	url           *url.URL
@@ -48,14 +50,14 @@ type SocketChannel struct {
 	pktque        *pubsub.QueueCursor
 }
 
-//Request of RTSP
+// Request of RTSP
 type Request struct {
 	Header []string
 	URI    string
 	Method string
 }
 
-//Response of RTSP
+// Response of RTSP
 type Response struct {
 	BlockLength int
 	Block       []byte
@@ -67,20 +69,17 @@ type Response struct {
 	Body          []byte
 }
 
-
-
-//Forward Data
+// Forward Data
 func (cli *SocketChannel) Forward(message string) (str string, err error) {
-	
+
 	//send message
- 	cnt,err :=	write(cli.conn ,message)
-	if cnt <1 || err !=nil {	
-		return "write socket failed",err
+	cnt, err := write(cli.conn, message)
+	if cnt < 1 || err != nil {
+		return "write socket failed", err
 	}
 	//wait to receive
-   return read(cli.conn)
+	return read(cli.conn)
 }
-
 
 func (cli *SocketChannel) writeLine(line string) (err error) {
 	if cli.DebugConn {
@@ -110,13 +109,13 @@ func (cli *SocketChannel) WriteRequest(req Request) (err error) {
 	return
 }
 
-//ReadResponse handle rtsp response
+// ReadResponse handle rtsp response
 func (cli *SocketChannel) ReadResponse() (res Response, err error) {
 
 	return
 }
 
-//Options RTSP
+// Options RTSP
 func (cli *SocketChannel) Options() (err error) {
 	if err = cli.WriteRequest(Request{
 		Method: "OPTIONS",
@@ -130,7 +129,7 @@ func (cli *SocketChannel) Options() (err error) {
 	return
 }
 
-//Describe RTSP
+// Describe RTSP
 func (cli *SocketChannel) Describe() (streams []av.CodecData, err error) {
 
 	var res Response
@@ -138,7 +137,7 @@ func (cli *SocketChannel) Describe() (streams []av.CodecData, err error) {
 	for i := 0; i < 2; i++ {
 		req := Request{
 			Method: "DESCRIBE",
-			URI: cli.requestURI,
+			URI:    cli.requestURI,
 		}
 		if cli.authorization != "" {
 			req.Header = append(req.Header, "Authorization: "+cli.authorization)
@@ -178,7 +177,7 @@ func (cli *SocketChannel) Describe() (streams []av.CodecData, err error) {
 				var sps, pps []byte
 				for _, nalu := range info.SpropParameterSets {
 					if len(nalu) > 0 {
-						switch nalu[0]&0x1f {
+						switch nalu[0] & 0x1f {
 						case 7:
 							sps = nalu
 						case 8:
@@ -223,15 +222,15 @@ func (cli *SocketChannel) Describe() (streams []av.CodecData, err error) {
 	for _, stream := range cli.streams {
 		streams = append(streams, stream)
 	}
-//	cli.pktque = &pktqueue.Queue{
-//		Poll: cli.poll,
-//	}
-//	cli.pktque.Alloc(streams)
+	//	cli.pktque = &pktqueue.Queue{
+	//		Poll: cli.poll,
+	//	}
+	//	cli.pktque.Alloc(streams)
 
 	return
 }
 
-//Setup RTSP
+// Setup RTSP
 func (cli *SocketChannel) Setup(streams []int) (err error) {
 	for _, si := range streams {
 		uri := ""
@@ -239,7 +238,7 @@ func (cli *SocketChannel) Setup(streams []int) (err error) {
 		if strings.HasPrefix(control, "rtsp://") {
 			uri = control
 		} else {
-			uri = cli.requestURI+"/"+control
+			uri = cli.requestURI + "/" + control
 		}
 		req := Request{Method: "SETUP", URI: uri}
 		req.Header = append(req.Header, fmt.Sprintf("Transport: RTP/AVP/TCP;unicast;interleaved=%d-%d", si*2, si*2+1))
@@ -256,7 +255,7 @@ func (cli *SocketChannel) Setup(streams []int) (err error) {
 	return
 }
 
-//Play Video
+// Play Video
 func (cli *SocketChannel) Play() (err error) {
 	req := Request{
 		Method: "PLAY",
@@ -269,7 +268,7 @@ func (cli *SocketChannel) Play() (err error) {
 	return
 }
 
-//ReadPacket handle RTP Packet
+// ReadPacket handle RTP Packet
 func (cli *SocketChannel) ReadPacket() (pkt av.Packet, err error) {
 	return cli.pktque.ReadPacket()
 }

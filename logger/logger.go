@@ -77,37 +77,37 @@ func SetOutput(w io.Writer) {
 
 func LOGT(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_TRACE {
-		logInstance.getLogAppend(LOG_LEVEL_TRACE, v)
+		logInstance.getLogAppend(LOG_LEVEL_TRACE, v...)
 	}
 }
 
 func LOGW(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_WARN {
-		logInstance.getLogAppend(LOG_LEVEL_WARN, v)
+		logInstance.getLogAppend(LOG_LEVEL_WARN, v...)
 	}
 }
 
 func LOGD(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_DEBUG {
-		logInstance.getLogAppend(LOG_LEVEL_DEBUG, v)
+		logInstance.getLogAppend(LOG_LEVEL_DEBUG, v...)
 	}
 }
 
 func LOGI(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_INFO {
-		logInstance.getLogAppend(LOG_LEVEL_INFO, v)
+		logInstance.getLogAppend(LOG_LEVEL_INFO, v...)
 	}
 }
 
 func LOGE(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_ERROR {
-		logInstance.getLogAppend(LOG_LEVEL_ERROR, v)
+		logInstance.getLogAppend(LOG_LEVEL_ERROR, v...)
 	}
 }
 
 func LOGF(v ...interface{}) {
 	if logInstance.level <= LOG_LEVEL_FATAL {
-		logInstance.getLogAppend(LOG_LEVEL_FATAL, v)
+		logInstance.getLogAppend(LOG_LEVEL_FATAL, v...)
 		os.Exit(1)
 	}
 }
@@ -158,7 +158,7 @@ func (log *logInfo) getLogAppend(lvl int, v ...interface{}) (str string) {
 			}
 		}
 	}
-	strbrackets := fmt.Sprint(v)
+	strbrackets := fmt.Sprint(v...)
 	if len(strbrackets) > 0 {
 		strbrackets = strings.TrimLeft(strbrackets, "[")
 		strbrackets = strings.TrimRight(strbrackets, "]")

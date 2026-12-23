@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -101,7 +103,7 @@ func (websockService *WebSocketService) ProcessMessage(msg *wssapi.Msg) (err err
 	return
 }
 
-//loadConfigFile from FS to config Current Service
+// loadConfigFile from FS to config Current Service
 func (websockService *WebSocketService) loadConfigFile(fileName string) (err error) {
 	data, err := utils.ReadFileAll(fileName)
 	if err != nil {
@@ -124,7 +126,7 @@ func (websockService *WebSocketService) ServeHTTP(w http.ResponseWriter, req *ht
 	upgrader := websocket.Upgrader{
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
-		CheckOrigin:     func(r *http.Request) bool { return true },
+		CheckOrigin:     checkOrigin,
 	}
 
 	//sub Protocol Negotiation
@@ -133,7 +135,7 @@ func (websockService *WebSocketService) ServeHTTP(w http.ResponseWriter, req *ht
 
 	conn, err := upgrader.Upgrade(w, req, respHeader)
 	if err != nil {
-		logger.LOGE("webSocket handshake failed with error " + err.Error() + "of remote :" + conn.RemoteAddr().String())
+		logger.LOGE("webSocket handshake failed with error " + err.Error() + " from remote :" + req.RemoteAddr)
 		return
 	}
 	//remmber to close the websocket connetction
@@ -193,6 +195,24 @@ func (websockService *WebSocketService) handleConn(conn *websocket.Conn, req *ht
 		default:
 		}
 	}
+}
+
+// checkOrigin allows requests without an Origin header (non-browser clients)
+// and, for browser clients, requires the Origin host to match the request Host.
+func checkOrigin(req *http.Request) bool {
+	origin := req.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	reqHost := req.Host
+	if host, _, err := net.SplitHostPort(reqHost); err == nil {
+		reqHost = host
+	}
+	return strings.EqualFold(u.Hostname(), reqHost)
 }
 
 // SetParent handler for websocketservice

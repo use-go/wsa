@@ -10,8 +10,8 @@ import (
 	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 type RTMPHandler struct {
@@ -165,6 +165,9 @@ func (rtmpHandler *RTMPHandler) HandleRTMPPacket(packet *RTMPPacket) (err error)
 	switch packet.MessageTypeID {
 	case RTMP_PACKET_TYPE_CHUNK_SIZE:
 		rtmpHandler.rtmpInstance.RecvChunkSize, err = AMF0DecodeInt32(packet.Body)
+		if rtmpHandler.rtmpInstance.RecvChunkSize > RTMP_Max_Recv_Chunk_Size {
+			rtmpHandler.rtmpInstance.RecvChunkSize = RTMP_Max_Recv_Chunk_Size
+		}
 		logger.LOGT(fmt.Sprintf("chunk size:%d", rtmpHandler.rtmpInstance.RecvChunkSize))
 	case RTMP_PACKET_TYPE_CONTROL:
 		err = rtmpHandler.rtmpInstance.HandleControl(packet)
@@ -215,6 +218,10 @@ func (rtmpHandler *RTMPHandler) sendFlvToSrc(pkt *RTMPPacket) (err error) {
 func (rtmpHandler *RTMPHandler) handleInvoke(packet *RTMPPacket) (err error) {
 	var amfobj *AMF0Object
 	if RTMP_PACKET_TYPE_FLEX_MESSAGE == packet.MessageTypeID {
+		if len(packet.Body) < 1 {
+			err = errors.New("recved invalid amf0 object")
+			return
+		}
 		amfobj, err = AMF0DecodeObj(packet.Body[1:])
 	} else {
 		amfobj, err = AMF0DecodeObj(packet.Body)
@@ -235,9 +242,12 @@ func (rtmpHandler *RTMPHandler) handleInvoke(packet *RTMPPacket) (err error) {
 	case "connect":
 		cmdObj := amfobj.AMF0GetPropByIndex(2)
 		if cmdObj != nil {
-			rtmpHandler.app = cmdObj.Value.ObjValue.AMF0GetPropByName("app").Value.StrValue
-			if strings.HasSuffix(rtmpHandler.app, "/") {
-				rtmpHandler.app = strings.TrimSuffix(rtmpHandler.app, "/")
+			appProp := cmdObj.Value.ObjValue.AMF0GetPropByName("app")
+			if appProp != nil {
+				rtmpHandler.app = appProp.Value.StrValue
+				if strings.HasSuffix(rtmpHandler.app, "/") {
+					rtmpHandler.app = strings.TrimSuffix(rtmpHandler.app, "/")
+				}
 			}
 		}
 		if rtmpHandler.app != serviceConfig.LivePath {
