@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/websocket-streamserver/observability"
 	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
@@ -91,6 +92,8 @@ func (backend *BackendService) Start(msg *wssapi.Msg) (err error) {
 	}
 	//handle static assert
 	mux.Handle("/web/", http.StripPrefix("/web/", http.FileServer(http.Dir("../test-websocket"))))
+	mux.HandleFunc("/healthz", observability.Healthz)
+	mux.HandleFunc("/metrics", observability.Metrics)
 	mux.HandleFunc("/", serveDefaultHome)
 
 	backend.mu.Lock()

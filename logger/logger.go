@@ -1,14 +1,14 @@
 package logger
 
 import (
-	"bytes"
+	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"runtime"
-	"strconv"
-	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -21,23 +21,10 @@ const (
 	LOG_LEVEL_ERROR   = 4
 	LOG_LEVEL_FATAL   = 5
 
-	LogChanCacheSize = 10 //10 chan 来缓冲
-	logCacheSize     = 1024
+	// LogChanCacheSize buffers async log records. On overflow, new records are
+	// dropped instead of blocking the caller.
+	LogChanCacheSize = 4096
 )
-
-type logInfo struct {
-	level    int
-	flag_log int
-	console  bool
-	buffer   *bytes.Buffer
-	chans    chan []byte
-	io.Writer
-	sync.Mutex             //mutex writer
-	mutexBuf    sync.Mutex //mutex buffer
-	outputSeted bool
-}
-
-var logInstance logInfo
 
 // log flag ,which can be combined by bit.
 const (
@@ -47,180 +34,143 @@ const (
 	LOG_TIME       = 0x4
 )
 
+type logRecord struct {
+	level int
+	msg   string
+	file  string
+	line  int
+	ts    time.Time
+}
+
+type logInfo struct {
+	mu        sync.Mutex
+	level     int32
+	flagLog   int32
+	console   bool
+	writer    io.Writer
+	outputSet bool
+	chans     chan logRecord
+	handler   *slog.Logger
+}
+
+var logInstance logInfo
+
 func init() {
 	logInstance.console = true
-	logInstance.outputSeted = false
-	logInstance.buffer = new(bytes.Buffer)
-	logInstance.chans = make(chan []byte, LogChanCacheSize)
-	logInstance.flag_log = LOG_SHORT_FILE
+	logInstance.flagLog = LOG_SHORT_FILE
+	logInstance.writer = os.Stdout
+	logInstance.chans = make(chan logRecord, LogChanCacheSize)
+	logInstance.rebuildLocked()
 	go logInstance.threadLog()
 }
 
 func SetLogLevel(l int) {
-	logInstance.level = l
+	atomic.StoreInt32(&logInstance.level, int32(l))
 }
 
 func OutputInCmd(inCmd bool) {
+	logInstance.mu.Lock()
+	defer logInstance.mu.Unlock()
 	logInstance.console = inCmd
+	logInstance.rebuildLocked()
 }
 
 func SetFlags(flag int) {
-	logInstance.flag_log = flag
+	atomic.StoreInt32(&logInstance.flagLog, int32(flag))
 }
 
 func SetOutput(w io.Writer) {
-	logInstance.Lock()
-	defer logInstance.Unlock()
-	logInstance.Writer = w
-	logInstance.outputSeted = true
+	logInstance.mu.Lock()
+	defer logInstance.mu.Unlock()
+	logInstance.writer = w
+	logInstance.outputSet = true
+	logInstance.rebuildLocked()
 }
 
-func LOGT(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_TRACE {
-		logInstance.getLogAppend(LOG_LEVEL_TRACE, v...)
-	}
-}
-
-func LOGW(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_WARN {
-		logInstance.getLogAppend(LOG_LEVEL_WARN, v...)
-	}
-}
-
-func LOGD(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_DEBUG {
-		logInstance.getLogAppend(LOG_LEVEL_DEBUG, v...)
-	}
-}
-
-func LOGI(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_INFO {
-		logInstance.getLogAppend(LOG_LEVEL_INFO, v...)
-	}
-}
-
-func LOGE(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_ERROR {
-		logInstance.getLogAppend(LOG_LEVEL_ERROR, v...)
-	}
-}
-
-func LOGF(v ...interface{}) {
-	if logInstance.level <= LOG_LEVEL_FATAL {
-		logInstance.getLogAppend(LOG_LEVEL_FATAL, v...)
-		os.Exit(1)
-	}
-}
-
-func (log *logInfo) getLogAppend(lvl int, v ...interface{}) (str string) {
-	str = ""
-	flag := 0
-	//time
-	flag = (log.flag_log & 0x4)
-	if flag == 0x4 {
-		t := time.Now()
-		str += t.Format("[2006/01/02 15:04:05] ")
-
-	}
-	//lvl
-	switch lvl {
-	case LOG_LEVEL_TRACE:
-		str += "[TRACE] "
-	case LOG_LEVEL_WARN:
-		str += "[WARN] "
-	case LOG_LEVEL_DEBUG:
-		str += "[DEBUG] "
-	case LOG_LEVEL_INFO:
-		str += "[INFO] "
-	case LOG_LEVEL_ERROR:
-		str += "[ERROR] "
-	case LOG_LEVEL_FATAL:
-		str += "[FATAL] "
-	}
-	//location
-	flag = (log.flag_log & 0x3)
-	if LOG_SHORT_FILE == flag || LOG_LONG_FILE == flag {
-		_, file, line, ok := runtime.Caller(2)
-		if false == ok {
-			str += "???:0 "
+// rebuildLocked rebuilds the slog handler from the current writer/console
+// state. It must be called with logInstance.mu held or during init.
+func (log *logInfo) rebuildLocked() {
+	var out io.Writer
+	if log.console {
+		if log.outputSet && log.writer != nil && log.writer != os.Stdout {
+			out = io.MultiWriter(os.Stdout, log.writer)
 		} else {
-			if LOG_LONG_FILE == flag {
-				str = file + " " + strconv.Itoa(line)
-			} else if LOG_SHORT_FILE == flag {
-				short := file
-				for i := len(file) - 1; i > 0; i-- {
-					if file[i] == '/' {
-						short = file[i+1:]
-						break
-					}
-				}
-				str += short + ":" + strconv.Itoa(line) + " "
-			}
+			out = os.Stdout
+		}
+	} else if log.outputSet && log.writer != nil {
+		out = log.writer
+	} else {
+		out = io.Discard
+	}
+	log.handler = slog.New(slog.NewTextHandler(out, nil))
+}
+
+func LOGT(v ...interface{}) { logInstance.emit(LOG_LEVEL_TRACE, v...) }
+func LOGW(v ...interface{}) { logInstance.emit(LOG_LEVEL_WARN, v...) }
+func LOGD(v ...interface{}) { logInstance.emit(LOG_LEVEL_DEBUG, v...) }
+func LOGI(v ...interface{}) { logInstance.emit(LOG_LEVEL_INFO, v...) }
+func LOGE(v ...interface{}) { logInstance.emit(LOG_LEVEL_ERROR, v...) }
+func LOGF(v ...interface{}) {
+	logInstance.emit(LOG_LEVEL_FATAL, v...)
+	os.Exit(1)
+}
+
+func (log *logInfo) emit(level int, v ...interface{}) {
+	if int(atomic.LoadInt32(&log.level)) > level {
+		return
+	}
+	file, line := callerFileLine()
+	rec := logRecord{level: level, msg: fmt.Sprint(v...), file: file, line: line, ts: time.Now()}
+	select {
+	case log.chans <- rec:
+	default:
+		// buffer full: drop to avoid blocking the caller
+	}
+}
+
+func callerFileLine() (string, int) {
+	_, file, line, ok := runtime.Caller(3)
+	if !ok {
+		return "???", 0
+	}
+	for i := len(file) - 1; i > 0; i-- {
+		if file[i] == '/' {
+			return file[i+1:], line
 		}
 	}
-	strbrackets := fmt.Sprint(v...)
-	if len(strbrackets) > 0 {
-		strbrackets = strings.TrimLeft(strbrackets, "[")
-		strbrackets = strings.TrimRight(strbrackets, "]")
-		str += strbrackets
-	}
-	str += "\r\n"
-	if log.console {
-		fmt.Print(str)
-	}
-	//	log.Lock()
-	//	defer log.Unlock()
-	//	if log.Writer != nil {
-	//		log.Write([]byte(str))
-	//	}
-	log.chans <- []byte(str)
-	return
+	return file, line
 }
 
 func (log *logInfo) threadLog() {
-	go log.threadFlush()
-	for {
-		select {
-		case data := <-log.chans:
-			if len(data) > 0 {
-				log.mutexBuf.Lock()
-				log.buffer.Write(data)
-				if logCacheSize < log.buffer.Len() {
-					dataLog := log.buffer.Bytes()
-					log.buffer.Reset()
-					log.mutexBuf.Unlock()
-					log.writeLog(dataLog)
-					continue
-				}
-				log.mutexBuf.Unlock()
-			}
+	for rec := range log.chans {
+		log.mu.Lock()
+		h := log.handler
+		log.mu.Unlock()
+		if h == nil {
+			continue
 		}
-	}
-}
-
-func (log *logInfo) threadFlush() {
-	for {
-		select {
-		case <-time.After(time.Minute * 5): //定时flush一次
-			log.flush()
+		flagLog := int(atomic.LoadInt32(&log.flagLog))
+		attrs := []slog.Attr{}
+		if flagLog&LOG_TIME != 0 {
+			attrs = append(attrs, slog.Time("time", rec.ts))
 		}
+		if flagLog&0x3 != 0 {
+			attrs = append(attrs, slog.String("source", fmt.Sprintf("%s:%d", rec.file, rec.line)))
+		}
+		h.LogAttrs(context.Background(), slogLevel(rec.level), rec.msg, attrs...)
 	}
 }
 
-func (log *logInfo) flush() {
-	log.mutexBuf.Lock()
-	defer log.mutexBuf.Unlock()
-	if log.buffer.Len() > 0 {
-		dataLog := log.buffer.Bytes()
-		log.buffer.Reset()
-		go log.writeLog(dataLog)
+func slogLevel(level int) slog.Level {
+	switch level {
+	case LOG_LEVEL_TRACE, LOG_LEVEL_DEBUG:
+		return slog.LevelDebug
+	case LOG_LEVEL_WARN:
+		return slog.LevelWarn
+	case LOG_LEVEL_INFO:
+		return slog.LevelInfo
+	case LOG_LEVEL_ERROR, LOG_LEVEL_FATAL:
+		return slog.LevelError
 	}
-}
-
-func (log *logInfo) writeLog(dataLog []byte) {
-	log.Lock()
-	defer log.Unlock()
-	if log.outputSeted {
-		log.Write(dataLog)
-	}
+	return slog.LevelInfo
 }

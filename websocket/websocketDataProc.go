@@ -13,6 +13,7 @@ import (
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
 	"github.com/use-go/websocket-streamserver/mediatype/mp4"
+	"github.com/use-go/websocket-streamserver/observability"
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
@@ -112,6 +113,7 @@ func (websockHandler *websocketHandler) appendFlvTag(tag *flv.FlvTag) (err error
 	defer websockHandler.stPlay.mutexCache.Unlock()
 	if websockHandler.stPlay.cache.Len() >= maxPlayCacheSize {
 		websockHandler.stPlay.cache.Remove(websockHandler.stPlay.cache.Front())
+		observability.Default.AddDropped(1)
 	}
 	websockHandler.stPlay.cache.PushBack(tag)
 

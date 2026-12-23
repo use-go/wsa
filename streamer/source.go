@@ -8,6 +8,7 @@ import (
 
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/websocket-streamserver/observability"
 	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
@@ -84,6 +85,7 @@ func (source *streamSource) ProcessMessage(msg *wssapi.Msg) (err error) {
 			if err != nil {
 				logger.LOGE("send msg to sink failed,delete it:" + k)
 				delete(source.sinks, k)
+				observability.Default.AddSink(-1)
 				v.Stop(nil)
 				err = nil //这不是源的锅
 			}

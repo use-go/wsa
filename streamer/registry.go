@@ -9,6 +9,7 @@ import (
 
 	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
 	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/websocket-streamserver/observability"
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
@@ -43,6 +44,7 @@ func (r *sourceRegistry) addSource(path string, producer wssapi.MsgHandler, addr
 		oldSrc.Init(msg)
 		oldSrc.SetProducer(true)
 		r.sources[path] = oldSrc
+		observability.Default.AddSource(1)
 		src = oldSrc
 		oldSrc.mutexID.Lock()
 		oldSrc.createID++
@@ -89,6 +91,7 @@ func (r *sourceRegistry) delSource(path string, id int64) (err error) {
 	oldSrc.SetProducer(false)
 	if 0 == len(oldSrc.sinks) {
 		delete(r.sources, path)
+		observability.Default.AddSource(-1)
 	}
 	return
 }
@@ -121,6 +124,7 @@ func (r *sourceRegistry) addSink(sinkInfo *eStreamerEvent.EveAddSink) (err error
 		err = src.AddSink(sinkID, sinker)
 		if err == nil {
 			sinkInfo.Added = true
+			observability.Default.AddSink(1)
 			msg := &wssapi.Msg{}
 			msg.Type = wssapi.MsgGetSourceNotify
 			sinker.ProcessMessage(msg)
@@ -140,6 +144,7 @@ func (r *sourceRegistry) delSink(path, sinkID string) (err error) {
 	src.mutexSink.Lock()
 	defer src.mutexSink.Unlock()
 	delete(src.sinks, sinkID)
+	observability.Default.AddSink(-1)
 	if 0 == len(src.sinks) && src.bProducer == false {
 		delete(r.sources, path)
 	}

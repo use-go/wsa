@@ -17,6 +17,7 @@ import (
 	"github.com/use-go/websocket-streamserver/dash"
 	"github.com/use-go/websocket-streamserver/hls"
 	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/websocket-streamserver/observability"
 	"github.com/use-go/websocket-streamserver/rtmp"
 	"github.com/use-go/websocket-streamserver/rtspsrv"
 	"github.com/use-go/websocket-streamserver/streamer"
@@ -66,6 +67,7 @@ func Run() {
 
 // Shutdown stops all launched services, allowing the process to exit cleanly.
 func Shutdown() {
+	observability.Default.AddShutdown(1)
 	if processContext != nil {
 		processContext.Stop(nil)
 	}
