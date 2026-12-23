@@ -11,8 +11,8 @@ import (
 
 	"github.com/use-go/websocket-streamserver/events/eRTMPEvent"
 	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
 	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
 const (
@@ -75,7 +75,9 @@ func (rtmpService *RTMPService) Start(msg *wssapi.Msg) (err error) {
 }
 
 func (rtmpService *RTMPService) Stop(msg *wssapi.Msg) (err error) {
-	rtmpService.listener.Close()
+	if rtmpService.listener != nil {
+		err = rtmpService.listener.Close()
+	}
 	return
 }
 
@@ -145,8 +147,12 @@ func (rtmpService *RTMPService) rtmpLoop() {
 	for {
 		conn, err := rtmpService.listener.Accept()
 		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Temporary() {
+				logger.LOGW(err.Error())
+				continue
+			}
 			logger.LOGW(err.Error())
-			continue
+			return
 		}
 		go rtmpService.handleConnect(conn)
 	}

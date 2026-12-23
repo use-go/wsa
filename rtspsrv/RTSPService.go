@@ -12,11 +12,12 @@ import (
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
 
-//RTSPService Service
+// RTSPService Service
 type RTSPService struct {
+	listener *net.TCPListener
 }
 
-//RTSPConfig for configuration from file
+// RTSPConfig for configuration from file
 type RTSPConfig struct {
 	Port       int `json:"port"`
 	TimeoutSec int `json:"timeoutSec"`
@@ -25,7 +26,7 @@ type RTSPConfig struct {
 var service *RTSPService
 var serviceConfig RTSPConfig
 
-//Init Service configuration for RTSPService
+// Init Service configuration for RTSPService
 func (rtspService *RTSPService) Init(msg *wssapi.Msg) (err error) {
 	if nil == msg || nil == msg.Param1 {
 		logger.LOGE("init rtsp server failed")
@@ -63,7 +64,7 @@ func (rtspService *RTSPService) loadConfigFile(fileName string) (err error) {
 	return
 }
 
-//Start RTSPService
+// Start RTSPService
 func (rtspService *RTSPService) Start(msg *wssapi.Msg) (err error) {
 	logger.LOGT("start RTSP server")
 	strPort := ":" + strconv.Itoa(serviceConfig.Port)
@@ -77,6 +78,7 @@ func (rtspService *RTSPService) Start(msg *wssapi.Msg) (err error) {
 		logger.LOGE(err.Error())
 		return
 	}
+	rtspService.listener = listener
 	go rtspService.rtspLoop(listener)
 	return
 }
@@ -85,8 +87,12 @@ func (rtspService *RTSPService) rtspLoop(listener *net.TCPListener) {
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Temporary() {
+				logger.LOGE(err.Error())
+				continue
+			}
 			logger.LOGE(err.Error())
-			continue
+			return
 		}
 		logger.LOGT(fmt.Sprintf("new rtsp client connected: %s", conn.RemoteAddr().String()))
 		go rtspService.handleConn(conn)
@@ -116,22 +122,25 @@ func (rtspService *RTSPService) handleConn(conn net.Conn) {
 	}
 }
 
-//Stop RTSPService not implemention
+// Stop RTSPService closes the accept listener.
 func (rtspService *RTSPService) Stop(msg *wssapi.Msg) (err error) {
+	if rtspService.listener != nil {
+		err = rtspService.listener.Close()
+	}
 	return
 }
 
-//GetType return name of current service
+// GetType return name of current service
 func (rtspService *RTSPService) GetType() string {
 	return wssapi.OBJRTSPServer
 }
 
-//HandleTask  not implemention
+// HandleTask  not implemention
 func (rtspService *RTSPService) HandleTask(task wssapi.Task) (err error) {
 	return
 }
 
-//ProcessMessage  not implemention
+// ProcessMessage  not implemention
 func (rtspService *RTSPService) ProcessMessage(msg *wssapi.Msg) (err error) {
 	return
 }
