@@ -424,7 +424,8 @@ Agent 可在批准的实施阶段内完成本地代码、测试、构建和研�
 | WebSocket Origin 跨站 | 403 拒绝 |
 | WebSocket Origin 同源 | 101 升级成功 |
 | SIGTERM 优雅停止 | 收到信号 → `process.Shutdown` → RTMP listener 关闭、accept 循环退出、进程退出 |
-| RTMP 推流 → WebSocket 媒体链路 | **未验收**：本机无 FFmpeg/OBS/浏览器，未能驱动真实媒体流 |
+| RTMP 推流 → WebSocket 播放（控制面） | **已验收**：`go run ./e2e` 输出 `E2E PASS`，`metrics sources=1 sinks=1`；RTMP 握手/connect/createStream/publish + WebSocket play 收到 `NetStream.Play.Start` |
+| RTMP 推流 → WebSocket 媒体字节 | 未验收：需有效 H264 样本或真实 OBS/FFmpeg；控制面已通 |
 
 补充：GitHub Dependabot 提示 2 个依赖漏洞（1 high、1 moderate）；本地 `govulncheck` 显示 5 个来自 Go 标准库 1.27.4（1.27.5 修复，CI 已采用），1 个为未调用包。测试产物在 `/tmp/wsa-e2e`（仓库外）。
 
