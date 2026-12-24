@@ -90,7 +90,7 @@ curl -s http://127.0.0.1:8888/metrics
 | HLS / DASH 服务端 | 支持 |
 | RTSP 服务端 | 支持 |
 | RTSP 客户端代理 / WSP | 实验性，默认拒绝 |
-| 依赖：Go 1.21+、Gorilla WebSocket v1.5.3 | 见 `go.mod`、`docs/adr/0001`、`docs/adr/0002` |
+| 依赖：Go 1.26+、Gorilla WebSocket v1.5.3、joy4 2020 伪版本 | 见 `go.mod`、`docs/adr/0001`、`docs/adr/0002` |
 
 ## 6. 故障排查
 

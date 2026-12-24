@@ -15,7 +15,7 @@
 
 ### 环境要求
 
-- Go 1.21+（本机验证 1.27.x；CI 使用 1.27.5）
+- Go 1.26+（本机验证 1.26.12；CI 使用 1.26.12）
 
 ### 构建
 
@@ -90,7 +90,7 @@ CI 见 `.github/workflows/ci.yml`（gofmt、vet、build、test、race、govulnch
 
 - 主链路（RTMP → WebSocket）为支持重点。
 - RTSP 客户端代理 / WSP 为实验能力，**默认拒绝**，需显式 `websocket.AllowWSPTarget(host)` 放行。
-- 旧媒体依赖（joy4、muxer-fmp4）按 ADR 保留，升级路径见 ADR-0002。
+- 旧媒体依赖（joy4、muxer-fmp4）的使用边界与替代方向见 ADR-0002。
 
 ## License
 

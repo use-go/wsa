@@ -1,6 +1,6 @@
 github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg=
 github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=
-github.com/nareix/joy4 v0.0.0-20171103042016-bd41a3b90ff2 h1:wMJefxRwRJ+opzoo39nrAC+TczNNGIdaij8SqGUxvjc=
-github.com/nareix/joy4 v0.0.0-20171103042016-bd41a3b90ff2/go.mod h1:aFJ1ZwLjvHN4yEzE5Bkz8rD8/d8Vlj3UIuvz2yfET7I=
+github.com/nareix/joy4 v0.0.0-20200507095837-05a4ffbb5369 h1:Yp0zFEufLz0H7jzffb4UPXijavlyqlYeOg7dcyVUNnQ=
+github.com/nareix/joy4 v0.0.0-20200507095837-05a4ffbb5369/go.mod h1:aFJ1ZwLjvHN4yEzE5Bkz8rD8/d8Vlj3UIuvz2yfET7I=
 github.com/panda-media/muxer-fmp4 v0.0.0-20170927075719-c3ea7b6b8bea h1:5PUQFa+ogVcHx7AhMMDGWaut4JSiejID/8oITqdim1U=
 github.com/panda-media/muxer-fmp4 v0.0.0-20170927075719-c3ea7b6b8bea/go.mod h1:kIO8p3YDZo+4+0ziYlERWV+SxFUnzH8cH33WLs4GH5k=

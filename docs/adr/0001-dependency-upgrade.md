@@ -2,8 +2,9 @@
 
 ## 状态
 
-- 已实施：Go directive、Gorilla WebSocket 升级。
-- 暂缓（待 ADR / 产品决策）：joy4、panda-media/muxer-fmp4、RTSP client/WSP 去留。
+- 阶段 4 已实施：Go 1.21、Gorilla WebSocket 升级。
+- 2026-12-24 当前基线：Go directive 1.26，构建工具链与 CI 固定 Go 1.26.12；joy4 已升级，见 ADR-0002。
+- 以下阶段 4 的暂缓项与验证结果保留为历史决策记录。
 
 ## 背景
 
@@ -44,12 +45,12 @@
 
 - 决策：属于「完成并支持」或「移除实验代码」的产品选择，非纯技术升级项；在产品决策前保持默认拒绝。
 
-## 结果
+## 阶段 4 结果
 
 - 已实施：`go 1.21` + Gorilla WebSocket `v1.5.3`，全部本地检查通过。
 - 待办：joy4、muxer-fmp4、RTSP client/WSP 的后续 ADR 与决策。
 
-## 验证记录
+## 阶段 4 验证记录
 
 | 命令 | 结果 |
 |---|---|

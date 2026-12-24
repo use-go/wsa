@@ -2,7 +2,7 @@
 
 ## 状态
 
-已决策（记录决定，非代码变更）。
+已决策；2026-12-24 更新 joy4 版本与媒体库替代方向。
 
 ## 背景
 
@@ -10,22 +10,23 @@
 
 ## 决策
 
-### 1. joy4（`github.com/nareix/joy4`）：**保留 2020 伪版本，限制在 RTSP 边界，暂不升级**
+### 1. joy4（`github.com/nareix/joy4`）：**升级到 2020 伪版本，限制在 RTSP 与测试边界**
 
-- 决定：保留当前 pinned 伪版本 `v0.0.0-20171103042016-bd41a3b90ff2`，不升级。
+- 决定：从 `v0.0.0-20171103042016-bd41a3b90ff2` 升级到 `v0.0.0-20200507095837-05a4ffbb5369`。
 - 理由：
-  - 上游长期不活跃，模块查询仅给出 2020 伪版本。
-  - 升级会引入与当前 `rtspsrv/sdp` 的 `av.CodecType` 类型不兼容，需连带改 SDP/RTSP 链路。
-  - 当前 joy4 仅用于 RTSP client/SDP 边界，主链路（RTMP→WebSocket）不依赖它。
-- 后续：若做 RTSP 客户端增强，再评估替换为活跃维护的 RTSP/RTP 库，并在真实客户端验收覆盖后进行。
+  - 模块查询确认该 2020 伪版本为当前最新版本，上游仍长期不活跃。
+  - 当前代码与新版 joy4 的隔离构建和测试未复现此前记录的 `av.CodecType` 不兼容，无需修改 SDP/RTSP 源码。
+  - joy4 用于 RTSP client/SDP 与 `e2e/mp4` 测试工具；主链路（RTMP→WebSocket）不依赖它。
+- 后续：作者虽推荐 joy5，但 joy5 同样长期无提交且未见许可证，不作为迁移目标。RTSP 客户端增强时优先验证 gortsplib，并通过真实客户端验收。
 
 ### 2. panda-media/muxer-fmp4：**保留当前版本，后续用 golden 收敛**
 
 - 决定：保留当前 pinned 版本 `v0.0.0-20170927075719-c3ea7b6b8bea`，不移除、不升级。
 - 理由：
   - 模块查询未给出更新版本。
-  - DASH 与 WebSocket 的 fMP4 封装依赖它；直接替换有时序与兼容性风险。
-- 后续：先为 DASH 建立 golden 样本，再决定 fork、替换或自研；WebSocket 与 DASH 的 fMP4 实现仅在 golden 兼容后收敛。
+  - DASH 的 fMP4 切片与 MPD 依赖它；WebSocket 使用项目自身的 fMP4 代码。直接替换 DASH 封装有时间戳、分片与播放兼容性风险。
+  - 上游根目录未见 LICENSE，需补充存量使用的许可证审查。
+- 后续：先为 DASH 建立 H.264/AAC golden 样本与浏览器播放验收，再评估 mp4ff；许可证问题解决前不扩大使用范围。
 
 ### 3. RTSP client / WSP 实验能力：**保持默认拒绝，留待产品决策**
 
@@ -34,10 +35,12 @@
 
 ## 影响
 
-- 主链路（RTMP→WebSocket）不依赖 joy4 / muxer-fmp4 的升级，交付不受阻塞。
-- 后续若产品决定补完 RTSP client/WSP，需重新评估 joy4 的替换与相关 ADR。
+- 主链路（RTMP→WebSocket）不依赖 joy4 / muxer-fmp4，本次升级不改变媒体协议契约。
+- DASH 仍依赖 muxer-fmp4；RTSP client/WSP 若转正式能力，应单独评审 gortsplib 替代方案。
 
 ## 验证
 
-- 本 ADR 为决策记录，无代码变更。
-- 阶段 4 已实施部分（Go 1.21 + Gorilla v1.5.3）验证：`go build/vet/test/race ./...` 全通过。
+- 阶段 4 历史验证（Go 1.21 + Gorilla v1.5.3）：`go build/vet/test/race ./...` 全通过。
+- 2026-12-24 当前验证：使用官方 Go 1.26.12（darwin/arm64，SHA-256 校验）与 joy4 2020 伪版本，`gofmt`、`go vet ./...`、`go build ./...`、`go test ./...`、`go test -race ./...` 全部通过，`govulncheck ./...` 报告 `No vulnerabilities found`。
+- 本机端到端验证：控制面客户端输出 `metrics sources=1 sinks=1`、`E2E PASS`；真实 H.264 MP4 样本输出 `published 300 video frames`、`received 1 fMP4 video slices`、`E2E-MP4 PASS`；SIGTERM 优雅停止退出码为 0。
+- 浏览器 MSE 解码、真实 RTSP 客户端和 DASH 播放未在本轮验证。
