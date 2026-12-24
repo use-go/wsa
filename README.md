@@ -9,7 +9,7 @@
 - **管理后台**：登录、流列表、黑白名单、按需回源拉流。
 - **可观测性**：`/healthz`、`/metrics`（sources / sinks / dropped_frames / shutdowns）。
 - **工程化**：Go 1.26+、`log/slog` 结构化日志、有界播放队列背压、并发安全流路由、优雅停止（SIGINT/SIGTERM）。
-- **媒体依赖**：DASH 与 MP4 验证工具使用 mp4ff v0.65.0；H.264/AAC RTSP 客户端使用 gortsplib/v5 v5.8.0。
+- **媒体依赖**：DASH、H.264 SPS 解析与 MP4 验证工具使用 mp4ff v0.65.0；H.264/AAC RTSP 客户端使用 gortsplib/v5 v5.8.0。
 - **安全默认**：管理接口强制登录、WebSocket Origin 同源校验、WSP/RTSP 客户端代理默认拒绝（防 SSRF）、RTMP 消息长度上限。
 
 ## 快速开始

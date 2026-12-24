@@ -21,6 +21,7 @@ ADR-0002 曾决定保留 `nareix/joy4` 和 `panda-media/muxer-fmp4`，同时把�
 | 调用方 | 职责 |
 |---|---|
 | `e2e/mp4` | 读取普通 MP4 的 H.264 track、AVC Decoder Configuration Record、采样数据、DTS 和有符号 composition offset |
+| `mediatype/h264` | 使用 `avc.ParseSPSNALUnit` 解析 SPS 宽高与 VUI 帧率，保持原 `ParseSPS` 返回签名；非法输入返回零值 |
 | `dash/mp4Slicer` | 生成 AVC/AAC init segment 和带 `moof`/`mdat` 的 media segment |
 | DASH 回归测试 | 由同一公开解析 API 重新解码生成的 box，检查采样、时间戳与轨道属性 |
 

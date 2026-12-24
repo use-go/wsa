@@ -86,6 +86,10 @@ func TestSlicerGeneratesDecodableSegmentsAndConsistentMPD(t *testing.T) {
 	if len(videoTemplate.SegmentTimeline.S) != 1 || videoTemplate.SegmentTimeline.S[0].T != "0" || videoTemplate.SegmentTimeline.S[0].D != "80" {
 		t.Errorf("inconsistent video timeline: %+v", videoTemplate.SegmentTimeline)
 	}
+	representation := doc.Period[0].AdaptationSet[0].Representation[0]
+	if representation.Width != "1280" || representation.Height != "720" || representation.FrameRate != "50" {
+		t.Errorf("SPS metadata = %sx%s at %sfps, want 1280x720 at 50fps", representation.Width, representation.Height, representation.FrameRate)
+	}
 }
 
 func TestSlicerRejectsTruncatedH264Sample(t *testing.T) {

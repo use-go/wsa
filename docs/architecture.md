@@ -92,6 +92,8 @@
 
 视频使用 1000 timescale，AAC 使用实际采样率，二者分别维护 segment 序号。`FMP4Cache` 和 MPD `SegmentTimeline` 均保留最近 5 个完整视频分片；音频按视频边界分组。AVC composition offset 保留符号，不使用无符号转换破坏 B 帧时间戳。MPD 中的 `$Number$` 和 init 文件名与 HTTP 实际读取路径一致。
 
+`mediatype/h264.ParseSPS` 使用 mp4ff/avc 解析 SPS，保持 `(width, height, fps int)` 返回签名；裁剪方向遵循宽高语义，VUI 时间分母为零或输入非法时返回零值，不修改输入切片。
+
 ### 4.5 RTSP 客户端与 WSP 边界
 
 `rtspcli.Open` 通过 gortsplib 完成 DESCRIBE、受支持媒体的 SETUP 和 PLAY，固定 TCP interleaved transport。RTP 回调重组 H.264 FU-A 和 AAC AU，输出项目自定义 `Packet{Stream, Type, Data, PTS, KeyFrame}`；H.264 为 AVCC，AAC 为裸 AU。

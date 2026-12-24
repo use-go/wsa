@@ -66,6 +66,7 @@ type Packet struct {
 4. **WSP 会话覆盖与退出泄漏。** 新增生命周期回归，重复 INIT 与 `doClose` 均删除对应映射并关闭客户端；临时白名单在测试结束后恢复，默认拒绝测试保持有效。
 5. **DASH 无效 Source 触发 panic。** 真实 HTTP 验收日志定位到 Source 创建失败后仍继续调用空指针。`DASHSource.Init` 现在传播 Sink 注册错误，`DASHService.ServeHTTP` 对无效 Source 返回 400；回归覆盖注册失败和无效 Source，正常媒体路径不受影响。
 6. **追加边界回归发现的缺陷。** 同一 RTP 多个 AAC AU 现在按 1024/960 采样帧长递增 PTS；RTSP 关闭后优先返回 EOF，不再随机返回排队媒体或错误；DASH 非法 URL 返回 400。WSP 无冒号 header 和解析失败不再 panic，host 必须是完整 IPv4，port 必须在 1–65535。对应测试位于各包的 `boundary_test.go`、`protocol_test.go` 和 `control_test.go`。
+7. **SPS 解析迁移到现有 mp4ff/avc。** 在 joy5 复用评估后选择不复制其源码。`mediatype/h264.ParseSPS` 保持返回签名，改用 `avc.ParseSPSNALUnit`；修复裁剪方向、非法输入返回非零、输入切片被修改和零时间分母 panic。`sps_test.go` 覆盖已知样本、四方向裁剪、非法输入、输入不可变和除零边界，DASH 测试同时验证 1280×720、50fps 元数据。
 
 ## 4. 本机验证记录
 
@@ -78,6 +79,8 @@ type Packet struct {
 | `go build ./...` | 通过 |
 | `go test -timeout 60s ./...` | 通过 |
 | `go test -race -timeout 120s ./...` | 通过，所有包无失败 |
+| `go test -v -timeout 30s ./mediatype/h264` | SPS 已知样本、四方向裁剪、非法输入、不可变输入和除零边界均通过 |
+| SPS 改造后真实媒体复验 | `E2E-MP4 PASS`、`DASH-HTTP PASS`；MPD 为 1280×720、29fps，init/segment 仍为 669/885,764 字节 |
 | `go test -race -count=10 -timeout 30s ./rtspcli` | 通过 |
 | `go test -race -count=3 -timeout 45s ./websocket ./rtspcli ./dash ./e2e/mp4` | 通过 |
 | `govulncheck ./...` | `No vulnerabilities found` |
