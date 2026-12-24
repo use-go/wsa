@@ -1,274 +1,271 @@
-// Copyright 2017-2018 The use-go websocket-streamserver Authors. All rights reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
-
-// RTSP请求的格式
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// | 方法  | <空格>  | URL | <空格>  | 版本  | <回车换行>  |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// | 头部字段名  | : | <空格>  |      值     | <回车换行>  |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// |                   ......                              |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// | 头部字段名  | : | <空格>  |      值     | <回车换行>  |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// | <回车换行>                                            |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-// |  实体内容                                             |
-// |  （通常不用）                                         |
-// +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
 package rtspcli
 
 import (
+	"context"
+	"encoding/binary"
+	"errors"
 	"fmt"
-	"github.com/nareix/joy4/av"
-	"github.com/nareix/joy4/av/pubsub"
-	"github.com/nareix/joy4/codec"
-	"github.com/nareix/joy4/codec/aacparser"
-	"github.com/nareix/joy4/codec/h264parser"
-	"github.com/use-go/websocket-streamserver/rtspsrv/sdp"
 	"io"
 	"net"
-	"net/textproto"
-	"net/url"
-	"strings"
+	"sync"
+	"time"
+
+	"github.com/bluenviron/gortsplib/v5"
+	"github.com/bluenviron/gortsplib/v5/pkg/base"
+	"github.com/bluenviron/gortsplib/v5/pkg/description"
+	"github.com/bluenviron/gortsplib/v5/pkg/format"
+	"github.com/bluenviron/gortsplib/v5/pkg/format/rtph264"
+	"github.com/pion/rtp"
 )
 
-// SocketChannel info for RTSP Connetction
+type CodecType uint8
+
+const (
+	CodecH264 CodecType = iota + 1
+	CodecAAC
+)
+
+type Packet struct {
+	Stream   int
+	Type     CodecType
+	Data     []byte
+	PTS      time.Duration
+	KeyFrame bool
+}
+
+type Stream struct {
+	Codec CodecType
+}
+
+func (s Stream) IsAudio() bool {
+	return s.Codec == CodecAAC
+}
+
+func (s Stream) IsVideo() bool {
+	return s.Codec == CodecH264
+}
+
 type SocketChannel struct {
-	DebugConn     bool
-	url           *url.URL
-	conn          net.Conn
-	rconn         io.Reader
-	requestURI    string
-	cseq          uint
-	streams       []*Stream
-	session       string
-	authorization string
-	body          io.Reader
-	pktque        *pubsub.QueueCursor
+	client    *gortsplib.Client
+	url       *base.URL
+	streams   []*Stream
+	packets   chan Packet
+	errors    chan error
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
-// Request of RTSP
-type Request struct {
-	Header []string
-	URI    string
-	Method string
-}
-
-// Response of RTSP
-type Response struct {
-	BlockLength int
-	Block       []byte
-	BlockNo     int
-
-	StatusCode    int
-	Header        textproto.MIMEHeader
-	ContentLength int
-	Body          []byte
-}
-
-// Forward Data
-func (cli *SocketChannel) Forward(message string) (str string, err error) {
-
-	//send message
-	cnt, err := write(cli.conn, message)
-	if cnt < 1 || err != nil {
-		return "write socket failed", err
+func Connect(uri string) (*SocketChannel, error) {
+	u, err := base.ParseURL(uri)
+	if err != nil {
+		return nil, fmt.Errorf("parse RTSP URL: %w", err)
 	}
-	//wait to receive
-	return read(cli.conn)
+	if u.Scheme != "rtsp" && u.Scheme != "rtsps" {
+		return nil, fmt.Errorf("unsupported RTSP scheme %q", u.Scheme)
+	}
+	protocol := gortsplib.ProtocolTCP
+	dialer := &net.Dialer{Timeout: 3 * time.Second}
+	client := &gortsplib.Client{
+		Scheme:       u.Scheme,
+		Host:         u.Host,
+		Protocol:     &protocol,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 3 * time.Second,
+		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			return dialer.DialContext(ctx, network, address)
+		},
+	}
+	if err := client.Start(); err != nil {
+		return nil, fmt.Errorf("connect RTSP: %w", err)
+	}
+	return &SocketChannel{
+		client:  client,
+		url:     u,
+		packets: make(chan Packet, 64),
+		errors:  make(chan error, 1),
+		done:    make(chan struct{}),
+	}, nil
 }
 
-func (cli *SocketChannel) writeLine(line string) (err error) {
-	if cli.DebugConn {
-		fmt.Print("> ", line)
+func Open(hostURL string) (cli *SocketChannel, err error) {
+	cli, err = Connect(hostURL)
+	if err != nil {
+		return nil, err
 	}
-	write(cli.conn, line)
-	//_, err = fmt.Fprint(cli.conn, line)
-	return
-}
-
-// WriteRequest Message to RTSP
-func (cli *SocketChannel) WriteRequest(req Request) (err error) {
-	cli.cseq++
-	req.Header = append(req.Header, fmt.Sprintf("CSeq: %d", cli.cseq))
-	if err = cli.writeLine(fmt.Sprintf("%s %s RTSP/1.0\r\n", req.Method, req.URI)); err != nil {
-		return
-	}
-	for _, v := range req.Header {
-		if err = cli.writeLine(fmt.Sprint(v, "\r\n")); err != nil {
-			return
+	defer func() {
+		if err != nil {
+			cli.Close()
 		}
+	}()
+	desc, _, err := cli.client.Describe(cli.url)
+	if err != nil {
+		return nil, fmt.Errorf("RTSP DESCRIBE: %w", err)
 	}
-	if err = cli.writeLine("\r\n"); err != nil {
-		return
-	}
-
-	return
-}
-
-// ReadResponse handle rtsp response
-func (cli *SocketChannel) ReadResponse() (res Response, err error) {
-
-	return
-}
-
-// Options RTSP
-func (cli *SocketChannel) Options() (err error) {
-	if err = cli.WriteRequest(Request{
-		Method: "OPTIONS",
-		URI:    cli.requestURI,
-	}); err != nil {
-		return
-	}
-	if _, err = cli.ReadResponse(); err != nil {
-		return
-	}
-	return
-}
-
-// Describe RTSP
-func (cli *SocketChannel) Describe() (streams []av.CodecData, err error) {
-
-	var res Response
-
-	for i := 0; i < 2; i++ {
-		req := Request{
-			Method: "DESCRIBE",
-			URI:    cli.requestURI,
-		}
-		if cli.authorization != "" {
-			req.Header = append(req.Header, "Authorization: "+cli.authorization)
-		}
-		if err = cli.WriteRequest(req); err != nil {
-			return
-		}
-		if res, err = cli.ReadResponse(); err != nil {
-			return
-		}
-		if res.StatusCode == 200 {
-			break
-		}
-	}
-	if res.ContentLength == 0 {
-		err = fmt.Errorf("rtsp: Describe failed, StatusCode=%d", res.StatusCode)
-		return
-	}
-
-	body := string(res.Body)
-
-	if cli.DebugConn {
-		fmt.Println("<", body)
-	}
-
-	cli.streams = []*Stream{}
-	for _, info := range sdp.Decode(body) {
-		stream := &Stream{Sdp: info}
-
-		if false {
-			fmt.Println("sdp:", info.TimeScale)
-		}
-
-		if info.PayloadType >= 96 && info.PayloadType <= 127 {
-			switch info.Type {
-			case av.H264:
-				var sps, pps []byte
-				for _, nalu := range info.SpropParameterSets {
-					if len(nalu) > 0 {
-						switch nalu[0] & 0x1f {
-						case 7:
-							sps = nalu
-						case 8:
-							pps = nalu
-						}
-					}
+	for _, media := range desc.Medias {
+		for _, forma := range media.Formats {
+			switch typed := forma.(type) {
+			case *format.H264:
+				if err := cli.setupH264(desc.BaseURL, media, typed); err != nil {
+					return nil, err
 				}
-				if len(sps) > 0 && len(pps) > 0 {
-					if stream.CodecData, err = h264parser.NewCodecDataFromSPSAndPPS(sps, pps); err != nil {
-						err = fmt.Errorf("rtsp: h264 sps/pps invalid: %s", err)
-						return
-					}
-				} else {
-					err = fmt.Errorf("rtsp: h264 sdp sprop-parameter-sets invalid: missing sps or pps")
-					return
-				}
-
-			case av.AAC:
-				if len(info.Config) == 0 {
-					err = fmt.Errorf("rtsp: aac sdp config missing")
-					return
-				}
-				if stream.CodecData, err = aacparser.NewCodecDataFromMPEG4AudioConfigBytes(info.Config); err != nil {
-					err = fmt.Errorf("rtsp: aac sdp config invalid: %s", err)
-					return
+			case *format.MPEG4Audio:
+				if err := cli.setupAAC(desc.BaseURL, media, typed); err != nil {
+					return nil, err
 				}
 			}
-		} else {
-			switch info.PayloadType {
-			case 0:
-				stream.CodecData = codec.NewPCMMulawCodecData()
+		}
+	}
+	if len(cli.streams) == 0 {
+		return nil, errors.New("RTSP stream has no supported H264 or AAC media")
+	}
+	if _, err := cli.client.Play(nil); err != nil {
+		return nil, fmt.Errorf("RTSP PLAY: %w", err)
+	}
+	return cli, nil
+}
 
-			default:
-				err = fmt.Errorf("rtsp: PayloadType=%d unsupported", info.PayloadType)
-				return
+func (cli *SocketChannel) setupH264(baseURL *base.URL, media *description.Media, forma *format.H264) error {
+	decoder, err := forma.CreateDecoder()
+	if err != nil {
+		return fmt.Errorf("create H264 RTP decoder: %w", err)
+	}
+	if _, err := cli.client.Setup(baseURL, media, 0, 0); err != nil {
+		return fmt.Errorf("setup media: %w", err)
+	}
+	index := len(cli.streams)
+	cli.streams = append(cli.streams, &Stream{Codec: CodecH264})
+	var lastPTS int64
+	ptsAvailable := false
+	cli.client.OnPacketRTP(media, forma, func(pkt *rtp.Packet) {
+		if pts, ok := cli.client.PacketPTS(media, pkt); ok {
+			lastPTS = pts
+			ptsAvailable = true
+		}
+		au, timestamp, err := decoder.Decode2(pkt)
+		if err != nil {
+			if !errors.Is(err, rtph264.ErrNonStartingPacketAndNoPrevious) && !errors.Is(err, rtph264.ErrMorePacketsNeeded) {
+				cli.reportError(fmt.Errorf("decode H264 RTP: %w", err))
+			}
+			return
+		}
+		if !ptsAvailable {
+			return
+		}
+		pts := lastPTS + int64(int32(timestamp-pkt.Timestamp))
+		ptsDuration := time.Duration(pts) * time.Second / time.Duration(forma.ClockRate())
+		keyFrame := false
+		for _, nalu := range au {
+			if len(nalu) > 0 && nalu[0]&0x1f == 5 {
+				keyFrame = true
 			}
 		}
-
-		cli.streams = append(cli.streams, stream)
-	}
-
-	for _, stream := range cli.streams {
-		streams = append(streams, stream)
-	}
-	//	cli.pktque = &pktqueue.Queue{
-	//		Poll: cli.poll,
-	//	}
-	//	cli.pktque.Alloc(streams)
-
-	return
+		cli.enqueue(Packet{
+			Stream: index, Type: CodecH264, Data: annexBToAVCC(au),
+			PTS: ptsDuration, KeyFrame: keyFrame,
+		})
+	})
+	return nil
 }
 
-// Setup RTSP
-func (cli *SocketChannel) Setup(streams []int) (err error) {
-	for _, si := range streams {
-		uri := ""
-		control := cli.streams[si].Sdp.Control
-		if strings.HasPrefix(control, "rtsp://") {
-			uri = control
-		} else {
-			uri = cli.requestURI + "/" + control
-		}
-		req := Request{Method: "SETUP", URI: uri}
-		req.Header = append(req.Header, fmt.Sprintf("Transport: RTP/AVP/TCP;unicast;interleaved=%d-%d", si*2, si*2+1))
-		if cli.session != "" {
-			req.Header = append(req.Header, "Session: "+cli.session)
-		}
-		if err = cli.WriteRequest(req); err != nil {
+func (cli *SocketChannel) setupAAC(baseURL *base.URL, media *description.Media, forma *format.MPEG4Audio) error {
+	decoder, err := forma.CreateDecoder()
+	if err != nil {
+		return fmt.Errorf("create AAC RTP decoder: %w", err)
+	}
+	if _, err := cli.client.Setup(baseURL, media, 0, 0); err != nil {
+		return fmt.Errorf("setup media: %w", err)
+	}
+	index := len(cli.streams)
+	cli.streams = append(cli.streams, &Stream{Codec: CodecAAC})
+	cli.client.OnPacketRTP(media, forma, func(pkt *rtp.Packet) {
+		aus, err := decoder.Decode(pkt)
+		if err != nil {
+			cli.reportError(fmt.Errorf("decode AAC RTP: %w", err))
 			return
 		}
-		if _, err = cli.ReadResponse(); err != nil {
+		pts, ok := cli.client.PacketPTS(media, pkt)
+		if !ok {
 			return
 		}
-	}
-	return
+		samplesPerFrame := int64(1024)
+		if forma.Config.FrameLengthFlag {
+			samplesPerFrame = 960
+		}
+		for auIndex, au := range aus {
+			cli.enqueue(Packet{
+				Stream: index, Type: CodecAAC, Data: au,
+				PTS: time.Duration(pts+int64(auIndex)*samplesPerFrame) * time.Second / time.Duration(forma.ClockRate()),
+			})
+		}
+	})
+	return nil
 }
 
-// Play Video
-func (cli *SocketChannel) Play() (err error) {
-	req := Request{
-		Method: "PLAY",
-		URI:    cli.requestURI,
+func (cli *SocketChannel) ReadPacket() (Packet, error) {
+	select {
+	case <-cli.done:
+		return Packet{}, io.EOF
+	default:
 	}
-	req.Header = append(req.Header, "Session: "+cli.session)
-	if err = cli.WriteRequest(req); err != nil {
-		return
+	select {
+	case packet := <-cli.packets:
+		return packet, nil
+	case err := <-cli.errors:
+		return Packet{}, err
+	case <-cli.done:
+		return Packet{}, io.EOF
 	}
-	return
 }
 
-// ReadPacket handle RTP Packet
-func (cli *SocketChannel) ReadPacket() (pkt av.Packet, err error) {
-	return cli.pktque.ReadPacket()
+func (cli *SocketChannel) enqueue(packet Packet) {
+	select {
+	case cli.packets <- packet:
+	case <-cli.done:
+	default:
+		cli.reportError(errors.New("RTSP packet queue is full"))
+	}
+}
+
+func (cli *SocketChannel) reportError(err error) {
+	select {
+	case cli.errors <- err:
+	default:
+	}
+}
+
+func (cli *SocketChannel) Forward(string) (string, error) {
+	return "", errors.New("raw RTSP forwarding is unavailable on a managed gortsplib client")
+}
+
+func (cli *SocketChannel) Close() error {
+	if cli == nil {
+		return nil
+	}
+	cli.closeOnce.Do(func() {
+		close(cli.done)
+		if cli.client != nil {
+			cli.client.Close()
+		}
+	})
+	return nil
+}
+
+func Close(cli *SocketChannel) error {
+	return cli.Close()
+}
+
+func annexBToAVCC(au [][]byte) []byte {
+	size := 0
+	for _, nalu := range au {
+		size += 4 + len(nalu)
+	}
+	data := make([]byte, size)
+	offset := 0
+	for _, nalu := range au {
+		binary.BigEndian.PutUint32(data[offset:offset+4], uint32(len(nalu)))
+		offset += 4
+		copy(data[offset:], nalu)
+		offset += len(nalu)
+	}
+	return data
 }

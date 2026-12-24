@@ -80,6 +80,7 @@ curl -s http://127.0.0.1:8888/metrics
 - 管理接口 `/admin/stream/manage` 必须登录并携带匹配的 `action_token`。
 - WebSocket 仅允许同源 Origin；原生无 Origin 客户端放行。
 - WSP/RTSP 客户端代理默认拒绝连接；如需启用，启动时调用 `websocket.AllowWSPTarget(host)` 显式放行。
+- RTSP 客户端固定 TCP，支持 H.264/AAC；`WRAP` 原始报文转发不可用，不能把 WSP INIT 成功视为已协商媒体播放。
 - RTMP 单条消息 ≤ 8 MiB、单块读取 ≤ 1 MiB。
 
 ## 5. 支持矩阵
@@ -90,7 +91,7 @@ curl -s http://127.0.0.1:8888/metrics
 | HLS / DASH 服务端 | 支持 |
 | RTSP 服务端 | 支持 |
 | RTSP 客户端代理 / WSP | 实验性，默认拒绝 |
-| 依赖：Go 1.26+、Gorilla WebSocket v1.5.3、joy4 2020 伪版本 | 见 `go.mod`、`docs/adr/0001`、`docs/adr/0002` |
+| Go 1.26+、Gorilla WebSocket v1.5.3、mp4ff v0.65.0、gortsplib/v5 v5.8.0 | 见 `go.mod`、`docs/adr/0003`、媒体依赖迁移记录 |
 
 ## 6. 故障排查
 
@@ -98,6 +99,8 @@ curl -s http://127.0.0.1:8888/metrics
 |---|---|
 | 启动失败 / 端口占用 | 检查各服务端口是否冲突；查看启动日志 |
 | 浏览器无法播放 | 确认 Origin 同源、推流已建立、`/metrics` 的 `sources` > 0 |
+| DASH 返回 404 | 确认已收到有效 AVC sequence header；音频分片还需 AAC sequence header；过期分片只保留最近 5 片 |
+| RTSP 无媒体包 | 确认上游提供 H.264/AAC、TCP 可连通；客户端等待可用于时间戳同步的随机访问单元 |
 | 内存持续上涨 | 观察 `dropped_frames` 是否增长（背压生效）；检查慢客户端 |
 | 进程无法停止 | 确认发送 SIGINT/SIGTERM；HTTP 服务有 5 秒优雅排空 |
 | 管理接口 401/403 | 先登录 `/admin/login` 获取 token，再携带 `action_token` |

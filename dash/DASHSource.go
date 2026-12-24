@@ -5,14 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-
-	"github.com/panda-media/muxer-fmp4/codec/H264"
-	"github.com/panda-media/muxer-fmp4/dashSlicer"
+	"time"
 
 	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
 	"github.com/use-go/websocket-streamserver/logger"
 	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/mediatype/h264"
 	"github.com/use-go/websocket-streamserver/utils"
 	"github.com/use-go/websocket-streamserver/wssapi"
 )
@@ -26,15 +23,17 @@ type DASHSource struct {
 	sinkAdded  bool
 	inSvr      bool
 
-	slicer            *dashSlicer.DASHSlicer
-	mediaReceiver     *FMP4Cache
-	appendedAACHeader bool
-	appendedKeyFrame  bool
-	audioHeader       *flv.FlvTag
-	videoHeader       *flv.FlvTag
+	slicer        *mp4Slicer
+	mediaReceiver *FMP4Cache
+	audioHeader   *flv.FlvTag
+	videoHeader   *flv.FlvTag
 }
 
 func (dashSource *DASHSource) serveHTTP(reqType, param string, w http.ResponseWriter, req *http.Request) {
+	if reqType != MpdPREFIX && dashSource.mediaReceiver == nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
 	switch reqType {
 	case MpdPREFIX:
 		dashSource.serveMPD(param, w, req)
@@ -125,7 +124,9 @@ func (dashSource *DASHSource) Init(msg *wssapi.Msg) (err error) {
 		SinkId:     dashSource.clientID,
 		Sinker:     dashSource}
 
-	wssapi.HandleTask(taskAddSink)
+	if err := wssapi.HandleTask(taskAddSink); err != nil {
+		return fmt.Errorf("register DASH sink: %w", err)
+	}
 
 	return
 }
@@ -180,115 +181,68 @@ func (dashSource *DASHSource) ProcessMessage(msg *wssapi.Msg) (err error) {
 	case wssapi.MsgPlayStop:
 		dashSource.Stop(nil)
 	case wssapi.MsgFlvTag:
-		dashSource.addFlvTag(msg.Param1.(*flv.FlvTag))
+		return dashSource.addFlvTag(msg.Param1.(*flv.FlvTag))
 	}
 	return
 }
 
-func (dashSource *DASHSource) createSlicer() (err error) {
-	var fps int
-	if nil != dashSource.videoHeader {
-		if dashSource.videoHeader.Data[0] == 0x17 && dashSource.videoHeader.Data[1] == 0 {
-			avc, err := H264.DecodeAVC(dashSource.videoHeader.Data[5:])
-			if err != nil {
-				logger.LOGE(err.Error())
-				return err
-			}
-			for e := avc.SPS.Front(); e != nil; e = e.Next() {
-				_, _, fps = h264.ParseSPS(e.Value.([]byte))
-				break
-			}
-		}
-		dashSource.mediaReceiver = NewFMP4Cache(5)
-		dashSource.slicer, err = dashSlicer.NEWSlicer(fps, 1000, 1000, 1000, 9000, 5, dashSource.mediaReceiver)
-		if err != nil {
-			logger.LOGE(err.Error())
-			return err
-		}
-	} else {
-		err = errors.New("invalid video  header")
-		return
+func (dashSource *DASHSource) createSlicer() error {
+	if dashSource.videoHeader == nil {
+		return errors.New("missing video header")
 	}
-
-	if nil != dashSource.audioHeader {
-		dashSource.slicer.AddAACFrame(dashSource.audioHeader.Data[2:], int64(dashSource.audioHeader.Timestamp))
-	}
-	tag := dashSource.videoHeader.Copy()
-	avc, err := H264.DecodeAVC(tag.Data[5:])
+	receiver := NewFMP4Cache(maxDASHSegments)
+	slicer, err := newMP4Slicer(dashSource.videoHeader, dashSource.audioHeader, receiver, time.Second)
 	if err != nil {
-		logger.LOGE(err.Error())
-		return
+		return err
 	}
-	for e := avc.SPS.Front(); e != nil; e = e.Next() {
-		nal := make([]byte, 3+len(e.Value.([]byte)))
-		nal[0] = 0
-		nal[1] = 0
-		nal[2] = 1
-		copy(nal[3:], e.Value.([]byte))
-		dashSource.slicer.AddH264Nals(nal, int64(tag.Timestamp))
-	}
-	for e := avc.PPS.Front(); e != nil; e = e.Next() {
-		nal := make([]byte, 3+len(e.Value.([]byte)))
-		nal[0] = 0
-		nal[1] = 0
-		nal[2] = 1
-		copy(nal[3:], e.Value.([]byte))
-		dashSource.slicer.AddH264Nals(nal, int64(tag.Timestamp))
-	}
-	return
+	dashSource.mediaReceiver = receiver
+	dashSource.slicer = slicer
+	return nil
 }
 
-func (dashSource *DASHSource) addFlvTag(tag *flv.FlvTag) {
+func (dashSource *DASHSource) addFlvTag(tag *flv.FlvTag) error {
+	if tag == nil {
+		return errors.New("nil FLV tag")
+	}
 	switch tag.TagType {
 	case flv.FlvTagAudio:
-		if nil == dashSource.audioHeader {
+		if len(tag.Data) < 2 || tag.Data[0]>>4 != flv.SoundFormatAAC {
+			return errors.New("invalid AAC FLV tag")
+		}
+		if tag.Data[1] == flv.AACSequenceHeader {
+			if dashSource.slicer != nil {
+				return errors.New("AAC header received after playback started")
+			}
 			dashSource.audioHeader = tag.Copy()
-			return
-		} else if dashSource.slicer == nil {
-			dashSource.createSlicer()
+			return nil
 		}
-		if false == dashSource.appendedAACHeader {
-			logger.LOGD("AAC")
-			dashSource.slicer.AddAACFrame(tag.Data[2:], int64(tag.Timestamp))
-			dashSource.appendedAACHeader = true
-		} else {
-			if dashSource.appendedKeyFrame {
-				dashSource.slicer.AddAACFrame(tag.Data[2:], int64(tag.Timestamp))
+		if dashSource.slicer == nil {
+			if dashSource.videoHeader == nil {
+				return nil
+			}
+			if err := dashSource.createSlicer(); err != nil {
+				return err
 			}
 		}
+		return dashSource.slicer.AddAACFrame(tag.Data[2:], int64(tag.Timestamp))
 	case flv.FlvTagVideo:
-		if nil == dashSource.videoHeader {
-			dashSource.videoHeader = tag.Copy()
-			return
-		} else if nil == dashSource.slicer {
-			dashSource.createSlicer()
+		if len(tag.Data) < 5 || tag.Data[0]&0xf != flv.CodecIDAVC {
+			return errors.New("invalid AVC FLV tag")
 		}
-		cur := 5
-		for cur < len(tag.Data) {
-			size := int(tag.Data[cur]) << 24
-			size |= int(tag.Data[cur+1]) << 16
-			size |= int(tag.Data[cur+2]) << 8
-			size |= int(tag.Data[cur+3]) << 0
-			cur += 4
-			nal := make([]byte, 3+size)
-			nal[0] = 0
-			nal[1] = 0
-			nal[2] = 1
-			copy(nal[3:], tag.Data[cur:cur+size])
-			if false == dashSource.appendedKeyFrame {
-				if tag.Data[cur]&0x1f == H264.NAL_IDR_SLICE {
-					dashSource.appendedKeyFrame = true
-				} else {
-					cur += size
-					continue
-				}
+		if tag.Data[1] == flv.AVCHeader {
+			if dashSource.slicer != nil {
+				return errors.New("AVC header received after playback started")
 			}
-			//dashSource.slicer.AddH264Nals(nal,int64(tag.Timestamp))
-			cur += size
+			dashSource.videoHeader = tag.Copy()
+			return nil
 		}
-		compositionTime := int(tag.Data[2]) << 16
-		compositionTime |= int(tag.Data[3]) << 8
-		compositionTime |= int(tag.Data[4]) << 0
-		dashSource.slicer.AddH264Frame(tag.Data[5:], int64(tag.Timestamp), compositionTime)
+		if dashSource.slicer == nil {
+			if err := dashSource.createSlicer(); err != nil {
+				return err
+			}
+		}
+		compositionTime := int32(uint32(tag.Data[2])<<24|uint32(tag.Data[3])<<16|uint32(tag.Data[4])<<8) >> 8
+		return dashSource.slicer.AddH264Frame(tag.Data[5:], int64(tag.Timestamp), compositionTime)
 	}
+	return nil
 }

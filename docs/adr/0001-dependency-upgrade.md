@@ -4,7 +4,7 @@
 
 - 阶段 4 已实施：Go 1.21、Gorilla WebSocket 升级。
 - 2026-12-24 当前基线：Go directive 1.26，构建工具链与 CI 固定 Go 1.26.12；joy4 已升级，见 ADR-0002。
-- 以下阶段 4 的暂缓项与验证结果保留为历史决策记录。
+- 以下阶段 4 的暂缓项与验证结果保留为历史决策记录；joy4、muxer-fmp4 与 RTSP 客户端的当前决策见 [ADR-0003](0003-mp4ff-gortsplib-migration.md)。
 
 ## 背景
 

@@ -6,6 +6,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"net"
@@ -13,10 +14,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/Eyevinn/mp4ff/mp4"
 	"github.com/gorilla/websocket"
-	"github.com/nareix/joy4/av"
-	"github.com/nareix/joy4/codec/h264parser"
-	"github.com/nareix/joy4/format/mp4"
 	"github.com/use-go/websocket-streamserver/rtmp"
 )
 
@@ -46,22 +45,9 @@ func run(path string) error {
 	}
 	defer f.Close()
 
-	demuxer := mp4.NewDemuxer(f)
-	streams, err := demuxer.Streams()
+	track, err := readVideoTrack(f)
 	if err != nil {
-		return fmt.Errorf("demux streams: %w", err)
-	}
-	videoIdx := -1
-	var videoCodec h264parser.CodecData
-	for i, s := range streams {
-		if s.Type() == av.H264 {
-			videoIdx = i
-			videoCodec = s.(h264parser.CodecData)
-			break
-		}
-	}
-	if videoIdx < 0 {
-		return fmt.Errorf("no H264 stream in %s", path)
+		return fmt.Errorf("demux %s: %w", path, err)
 	}
 
 	r, err := publish()
@@ -71,23 +57,16 @@ func run(path string) error {
 	defer r.Conn.Close()
 
 	// send AVC decoder config first (becomes the video header on the server)
-	configTag := append([]byte{0x17, 0x00, 0x00, 0x00, 0x00}, videoCodec.AVCDecoderConfRecordBytes()...)
+	configTag := append([]byte{0x17, 0x00, 0x00, 0x00, 0x00}, track.Config...)
 	if err := sendVideo(r, configTag, 0); err != nil {
 		return err
 	}
 
 	// stream a few seconds of real frames
 	sent := 0
-	for sent < 300 {
-		pkt, err := demuxer.ReadPacket()
-		if err == io.EOF {
+	for _, pkt := range track.Samples {
+		if sent >= 300 {
 			break
-		}
-		if err != nil {
-			return fmt.Errorf("read packet: %w", err)
-		}
-		if int(pkt.Idx) != videoIdx {
-			continue
 		}
 		tag := videoTagData(pkt)
 		ts := uint32(pkt.Time / time.Millisecond)
@@ -101,13 +80,82 @@ func run(path string) error {
 	return playAndVerify()
 }
 
-func videoTagData(pkt av.Packet) []byte {
+type videoPacket struct {
+	Data            []byte
+	Time            time.Duration
+	CompositionTime time.Duration
+	IsKeyFrame      bool
+}
+
+type videoTrack struct {
+	Config  []byte
+	Samples []videoPacket
+}
+
+func readVideoTrack(r io.ReadSeeker) (*videoTrack, error) {
+	parsed, err := mp4.DecodeFile(r)
+	if err != nil {
+		return nil, err
+	}
+	if parsed.Moov == nil {
+		return nil, fmt.Errorf("missing moov box")
+	}
+	for _, trak := range parsed.Moov.Traks {
+		if trak.Mdia == nil || trak.Mdia.Minf == nil || trak.Mdia.Minf.Stbl == nil ||
+			trak.Mdia.Minf.Stbl.Stsd == nil || trak.Mdia.Minf.Stbl.Stsd.AvcX == nil {
+			continue
+		}
+		n := trak.GetNrSamples()
+		if n == 0 {
+			return nil, fmt.Errorf("H264 track has no samples")
+		}
+		samples, err := trak.GetSampleData(1, n)
+		if err != nil {
+			return nil, err
+		}
+		data, err := parsed.ReadSampleData(trak, 1, n, r, nil)
+		if err != nil {
+			return nil, err
+		}
+		timescale := trak.Mdia.Mdhd.Timescale
+		if timescale == 0 {
+			return nil, fmt.Errorf("H264 track has zero timescale")
+		}
+		var config bytes.Buffer
+		if err := trak.Mdia.Minf.Stbl.Stsd.AvcX.AvcC.DecConfRec.Encode(&config); err != nil {
+			return nil, err
+		}
+		track := &videoTrack{Config: config.Bytes(), Samples: make([]videoPacket, 0, n)}
+		var offset uint32
+		for i, sample := range samples {
+			end := uint64(offset) + uint64(sample.Size)
+			if end > uint64(len(data)) {
+				return nil, fmt.Errorf("sample %d exceeds media data", i+1)
+			}
+			dts, _, err := trak.Mdia.Minf.Stbl.Stts.GetDecodeTime(uint32(i + 1))
+			if err != nil {
+				return nil, err
+			}
+			track.Samples = append(track.Samples, videoPacket{
+				Data:            data[offset:end],
+				Time:            time.Duration(dts) * time.Second / time.Duration(timescale),
+				CompositionTime: time.Duration(sample.CompositionTimeOffset) * time.Second / time.Duration(timescale),
+				IsKeyFrame:      mp4.IsSyncSampleFlags(sample.Flags),
+			})
+			offset = uint32(end)
+		}
+		return track, nil
+	}
+	return nil, fmt.Errorf("no H264 track")
+}
+
+func videoTagData(pkt videoPacket) []byte {
 	frameType := byte(2)
 	if pkt.IsKeyFrame {
 		frameType = 1
 	}
-	b0 := (frameType << 4) | 7 // H264
-	ct := uint32(pkt.CompositionTime / time.Millisecond)
+	b0 := (frameType << 4) | 7
+	ct := uint32(int32(pkt.CompositionTime / time.Millisecond))
 	out := []byte{b0, 0x01, byte(ct >> 16), byte(ct >> 8), byte(ct)}
 	return append(out, pkt.Data...)
 }

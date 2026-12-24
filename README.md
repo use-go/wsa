@@ -8,7 +8,8 @@
 - **多协议**：RTMP、WebSocket、HLS、DASH、RTSP 服务端。
 - **管理后台**：登录、流列表、黑白名单、按需回源拉流。
 - **可观测性**：`/healthz`、`/metrics`（sources / sinks / dropped_frames / shutdowns）。
-- **工程化**：`log/slog` 结构化日志、有界播放队列背压、并发安全流路由、优雅停止（SIGINT/SIGTERM）。
+- **工程化**：Go 1.26+、`log/slog` 结构化日志、有界播放队列背压、并发安全流路由、优雅停止（SIGINT/SIGTERM）。
+- **媒体依赖**：DASH 与 MP4 验证工具使用 mp4ff v0.65.0；H.264/AAC RTSP 客户端使用 gortsplib/v5 v5.8.0。
 - **安全默认**：管理接口强制登录、WebSocket Origin 同源校验、WSP/RTSP 客户端代理默认拒绝（防 SSRF）、RTMP 消息长度上限。
 
 ## 快速开始
@@ -83,14 +84,16 @@ CI 见 `.github/workflows/ci.yml`（gofmt、vet、build、test、race、govulnch
 
 - [架构介绍](docs/architecture.md)：总体结构、模块职责、核心链路、并发与背压、安全模型。
 - [运维手册](docs/operations.md)：启动/停止、健康/指标、配置参考、故障排查。
-- [架构研究与重构规划](docs/research/architecture-research.md)：重构前基线、风险清单、阶段规划与验收记录。
-- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖与实验能力决策](docs/adr/0002-legacy-deps-decision.md)。
+- [媒体依赖迁移记录](docs/migrations/2026-12-24-mp4ff-gortsplib.md)：替换范围、数据契约、验证结果、未验证边界与回滚方法。
+- [架构研究与重构规划](docs/research/architecture-research.md)：重构前基线、风险清单、阶段规划与历史验收记录。
+- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖决策（历史）](docs/adr/0002-legacy-deps-decision.md)、[ADR-0003 媒体依赖替换](docs/adr/0003-mp4ff-gortsplib-migration.md)。
 
 ## 状态与边界
 
-- 主链路（RTMP → WebSocket）为支持重点。
-- RTSP 客户端代理 / WSP 为实验能力，**默认拒绝**，需显式 `websocket.AllowWSPTarget(host)` 放行。
-- 旧媒体依赖（joy4、muxer-fmp4）的使用边界与替代方向见 ADR-0002。
+- 主链路（RTMP → WebSocket）为支持重点，fMP4 仍由项目自有 `mediatype/mp4` 生成。
+- DASH 使用 mp4ff 生成 H.264/AAC init 与 media segment；按关键帧切片，MPD 使用最近 5 片的音视频时间线。
+- RTSP 客户端支持 TCP 上的 H.264/AAC 解码；`WRAP` 原始报文转发不可用。WSP 仍为实验能力，**默认拒绝**，需显式 `websocket.AllowWSPTarget(host)` 放行。
+- 旧 joy4、muxer-fmp4 依赖及无调用方的旧 SDP 解析代码已移除；迁移边界见 ADR-0003。
 
 ## License
 

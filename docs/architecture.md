@@ -57,9 +57,9 @@
 | `websocket/` | WebSocket 服务端：`WebSocketService`、连接处理、播放状态机、fMP4 切片 |
 | `backend/` | 管理后台 HTTP 服务：登录、流管理、黑白名单 |
 | `hls/` | HLS 服务端：`HLSService`、`HLSSource`、音频缓存 |
-| `dash/` | DASH 服务端：`DASHService`、`DASHSource`、MPD/fMP4 生成 |
-| `rtspsrv/` | RTSP 服务端：监听、RTP/RTCP、SDP 解析 |
-| `rtspcli/` | RTSP 客户端代理（**实验性、未完成**，默认拒绝） |
+| `dash/` | DASH 服务端：`DASHService`、`DASHSource`，使用 mp4ff 生成 fMP4，生成对应 MPD |
+| `rtspsrv/` | 项目自有 RTSP 服务端：监听、RTP/RTCP 与协议响应 |
+| `rtspcli/` | 基于 gortsplib 的 H.264/AAC 客户端（实验性）；WSP 原始转发禁用 |
 | `httpmux/` | 端口 → `http.ServeMux` 的路由复用表 |
 | `mediatype/` | 媒体封装：flv、ts、mp4、fmp4、h264、aac、mp3、amf |
 | `events/` | 任务类型：直播列表、RTMP 拉流、Source/Sink 事件 |
@@ -85,6 +85,20 @@
 2. 播放命令 → `ctrlPlay` → `doPlay` → `registry.addSink`（源不存在时走 `pullStream` 异步拉流）。
 3. 注册成功后，`streamSource` 通过 `MsgGetSourceNotify` 通知 `websocketHandler` 开始播放。
 4. `websocketHandler.threadPlay` 从**有界缓存**取 tag，经 `FMP4Creater` 切成 fMP4 片，写回 WebSocket 供 MSE 播放。
+
+### 4.4 DASH 封装
+
+`DASHSource` 接收同一流路由分发的 FLV tag。`mp4Slicer` 校验 AVC/AAC sequence header 后，使用 mp4ff 创建独立 init segment；视频从关键帧开始，在关键帧且达到 1 秒目标时长时关闭当前 media segment。
+
+视频使用 1000 timescale，AAC 使用实际采样率，二者分别维护 segment 序号。`FMP4Cache` 和 MPD `SegmentTimeline` 均保留最近 5 个完整视频分片；音频按视频边界分组。AVC composition offset 保留符号，不使用无符号转换破坏 B 帧时间戳。MPD 中的 `$Number$` 和 init 文件名与 HTTP 实际读取路径一致。
+
+### 4.5 RTSP 客户端与 WSP 边界
+
+`rtspcli.Open` 通过 gortsplib 完成 DESCRIBE、受支持媒体的 SETUP 和 PLAY，固定 TCP interleaved transport。RTP 回调重组 H.264 FU-A 和 AAC AU，输出项目自定义 `Packet{Stream, Type, Data, PTS, KeyFrame}`；H.264 为 AVCC，AAC 为裸 AU。
+
+每个 RTP 包先刷新时间戳基准再进入解码器，以便完整 AU 在 FU-A 结束包到达时仍能取得起始包的 PTS。整数时钟刻度按媒体采样率转成 `time.Duration`，而不是统一按毫秒解释。
+
+WSP `INIT` 只建立受白名单约束的客户端映射；重复初始化会删除并关闭旧客户端，`doClose` 删除会话映射并关闭当前客户端。原始 RTSP `WRAP` 转发由 `Forward` 明确拒绝，避免与 gortsplib 托管连接争用。
 
 ---
 
@@ -179,13 +193,18 @@ go test -race ./...
 - `backend/adminStreamManageHandler_test.go`：未登录/错 token 拒绝。
 - `websocket/checkOrigin_test.go`：跨站 Origin 拒绝。
 - `websocket/wsp_ssrf_test.go`：未授权 WSP 目标拒绝。
-- `rtspsrv/sdp/parser_test.go`、`wssapi/wsp_test.go`。
+- `websocket/wsp_lifecycle_test.go`：重复 INIT 与断开时删除映射并关闭客户端。
+- `rtspcli/client_test.go`、`rtspcli/boundary_test.go`：本机回环 RTSP 协商、FU-A 与延迟出队、AAC 多 AU/帧长、PTS、队列上限、非法 URL、不支持的媒体及关闭优先 EOF。
+- `e2e/mp4/main_test.go`、`e2e/mp4/boundary_test.go`：MP4 解封装、AVC 配置、采样数据、DTS、composition offset，以及缺 moov/track、零 timescale、空 track 和 FLV 头。
+- `dash/slicer_test.go`、`DASHSource_test.go`、`http_test.go`、`boundary_test.go`：init/segment 解析、MPD URL、音视频时间线、输入校验、FIFO、缓存边界；经真实 `httptest` 服务验证 Source 注册、404/400 错误路径及 MPD 引用下载。
+- `websocket/control_test.go`：畸形 WSP 消息与非法 INIT header 的错误返回。
+- `wssapi/wsp_test.go`、`protocol_test.go`：WSP 文本消息、WRAP payload、IPv4/端口校验及 BitReader 边界。
 
 ---
 
 ## 10. 已知限制与方向
 
-- **RTSP 客户端代理（`rtspcli`）未完成**，默认拒绝连接；是否补完或移除待决策。
-- **HLS/DASH 的 `Stop` 为空实现**（依赖共享 HTTP Server 关闭）。
-- 端到端（OBS 推流 → 浏览器播放 → 信号退出）的真实运行时验证需单独执行，本文档不代表线上验收结论。
-- 下一阶段（阶段 4/5）：依赖与协议逐步升级、可观测性与运维能力增强。
+- **WSP 仍是实验能力**：默认拒绝目标，`WRAP` 原始转发不可用；gortsplib 客户端本地集成测试不等同于 WSP 浏览器播放支持。
+- **HLS/DASH 的 `Stop` 为空实现**（依赖共享 HTTP Server 关闭）；DASH 只在视频关键帧边界输出完整切片。
+- **媒体实现仍有独立边界**：WebSocket 使用 `mediatype/mp4`，RTSP 服务端使用 `rtspsrv`，二者没有随本次客户端/DASH 迁移而替换。
+- 真实文件、HTTP 与运行时验收结果见[媒体依赖迁移记录](./migrations/2026-12-24-mp4ff-gortsplib.md)；浏览器 MSE 播放需要单独验证。

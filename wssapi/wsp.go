@@ -6,6 +6,7 @@ package wssapi
 
 import (
 	"errors"
+	"net"
 	"regexp"
 	"strconv"
 	"strings"
@@ -60,6 +61,9 @@ func DecodeWSPCtrlMsg(data []byte) (ret *WSPMessage, err error) {
 					continue
 				}
 				tmpStrArry := strings.SplitN(tmpStr, ":", 2)
+				if len(tmpStrArry) != 2 || strings.TrimSpace(tmpStrArry[0]) == "" {
+					return nil, errors.New("invalid WSP header")
+				}
 				keyStr := strings.TrimSpace(tmpStrArry[0])
 				valueStr := strings.TrimSpace(tmpStrArry[1])
 				parseredMsg.Headers[keyStr] = valueStr
@@ -116,14 +120,12 @@ func CheckHeader(headers map[string]string) bool {
 		return false
 	}
 
-	ipformat := `((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)`
-	ipformatCheck := regexp.MustCompile(ipformat)
-
-	if ipformatCheck.MatchString(headers["host"]) {
-		return true
+	ip := net.ParseIP(headers["host"])
+	if ip == nil || ip.To4() == nil {
+		return false
 	}
-
-	return false
+	port, err := strconv.ParseUint(headers["port"], 10, 16)
+	return err == nil && port > 0
 }
 
 // EncodeWSPCtrlMsg return client request msg

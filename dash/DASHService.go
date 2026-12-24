@@ -63,24 +63,22 @@ func (dashService *DASHService) ServeHTTP(w http.ResponseWriter, req *http.Reque
 	streamName, reqType, param, err := dashService.parseURL(req.URL.String())
 	if err != nil {
 		logger.LOGE(err.Error())
+		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 
 	dashService.muxSource.RLock()
 	source, exist := dashService.sources[streamName]
 	dashService.muxSource.RUnlock()
-	if false == exist {
-
+	if !exist {
 		dashService.createSource(streamName)
-
 		dashService.muxSource.RLock()
 		source, exist = dashService.sources[streamName]
 		dashService.muxSource.RUnlock()
-
-		if false == exist {
-			w.WriteHeader(400)
-			w.Write([]byte("bad request"))
-		}
+	}
+	if !exist || source == nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
 	}
 	source.serveHTTP(reqType, param, w, req)
 }

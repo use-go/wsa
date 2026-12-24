@@ -64,6 +64,9 @@ func (websockHandler *websocketHandler) ProcessWSCtrlMessage(data []byte) (err e
 		return errors.New("invalid msg")
 	}
 	ctrlMsg, err := wssapi.DecodeWSPCtrlMsg(data)
+	if err != nil {
+		return err
+	}
 
 	switch ctrlMsg.MsgType {
 	case wssapi.WSPCInit:
@@ -189,19 +192,25 @@ func (websockHandler *websocketHandler) initChannel(headers map[string]string) (
 		return "channel error", errors.New("channnel initial error")
 	}
 
-	rtspURI := "rtsp://" + ipStr + ":" + portStr + "/h264#4cif"
+	rtspURI := "rtsp://" + ipStr + ":" + portStr + "/h264"
 	channleCli, err := rtspcli.Connect(rtspURI)
 	if err != nil {
 		return "", err
 	}
 
 	channelMu.Lock()
-	defer channelMu.Unlock()
 	if _, exist := channelSession[strChannel]; exist {
+		channelMu.Unlock()
+		channleCli.Close()
 		return "channel error", errors.New("channnel initial error")
 	}
+	previousClient := channelList[websockHandler.conn]
 	channelSession[strChannel] = channleCli
 	channelList[websockHandler.conn] = channleCli
+	channelMu.Unlock()
+	if previousClient != nil {
+		closeWSPChannelClient(websockHandler.conn, previousClient)
+	}
 	return strChannel, nil
 	//create a tcp channel with rtsp server
 	// cli := &websocket.Dialer{}
@@ -509,7 +518,32 @@ func (websockHandler *websocketHandler) ctrlOnMetadata(data []byte) (err error) 
 	return
 }
 
+func closeWSPChannelClient(conn *websocket.Conn, client *rtspcli.SocketChannel) {
+	if client == nil {
+		return
+	}
+	channelMu.Lock()
+	if channelList[conn] == client {
+		delete(channelList, conn)
+	}
+	for id, session := range channelSession {
+		if session == client {
+			delete(channelSession, id)
+		}
+	}
+	channelMu.Unlock()
+	client.Close()
+}
+
+func closeWSPChannel(conn *websocket.Conn) {
+	channelMu.Lock()
+	client := channelList[conn]
+	channelMu.Unlock()
+	closeWSPChannelClient(conn, client)
+}
+
 func (websockHandler *websocketHandler) doClose() (err error) {
+	closeWSPChannel(websockHandler.conn)
 	if websockHandler.getPlaying() {
 		websockHandler.stopPlay()
 	}
