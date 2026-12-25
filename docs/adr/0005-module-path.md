@@ -2,7 +2,7 @@
 
 ## 状态
 
-已决策并实施；2026-12-25。取代 ADR-0004 中「module 路径保持不变」的条款。
+已决策并实施；2026-12-25。取代 ADR-0004 中「module 路径保持不变」的条款。同日追加布局决策：代码移回仓库根目录，公开 `go get` 已可用（见「影响与已知边界」）。
 
 ## 背景
 
@@ -19,8 +19,8 @@ ADR-0004 定名 streamlet 时保留旧 module 路径 `github.com/use-go/websocke
 ## 影响与已知边界
 
 - 任何直接引用旧导入路径的外部代码需要改为 `github.com/use-go/streamlet/...`；旧路径因 module 声明不一致而失效。
-- **新路径尚不可公开 `go get`**：`go.mod` 位于仓库的 `streamlet/` 子目录，Go 要求 `github.com/use-go/streamlet` 的 go.mod 在仓库根目录。若需要公开 `go get`，可选方案：go.mod 上移至仓库根目录，或 streamlet 独立成仓；另行 ADR。
-- 仓库内构建、测试、quickstart 不受目录位置影响。
+- **公开 `go get` 已可用**：应用户决策，代码由 `streamlet/` 子目录移回仓库根目录（仓库本身已名 streamlet，子目录不再必要），`go.mod` 位于根目录，`go get github.com/use-go/streamlet/sdk` 可直接解析。曾评估的替代方案（保留子目录导致 `streamlet/streamlet` 双层导入路径、另建独立仓库）均被排除。
+- CI 恢复根目录默认工作目录；仓库内构建、测试、quickstart 命令不变。
 
 ## 验证
 
