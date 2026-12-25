@@ -3,7 +3,7 @@ package eLiveListCtrl
 import (
 	"container/list"
 
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type LiveInfo struct {

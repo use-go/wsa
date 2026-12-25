@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type adminLoginHandler struct {

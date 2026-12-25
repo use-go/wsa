@@ -9,7 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 	"io"
 	"io/ioutil"
 	"os"

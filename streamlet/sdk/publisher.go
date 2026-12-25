@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/rtmp"
+	"github.com/use-go/streamlet/rtmp"
 )
 
 const (

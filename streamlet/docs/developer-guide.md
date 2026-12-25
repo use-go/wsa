@@ -42,7 +42,7 @@ QUICKSTART PASS video_slice=672 bytes (synthetic protocol sample)
 
 ## 使用 Go SDK
 
-模块路径：`github.com/use-go/websocket-streamserver/sdk`。
+模块路径：`github.com/use-go/streamlet/sdk`。
 
 ### 发布 AVC
 

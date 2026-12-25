@@ -3,7 +3,7 @@ package websocket
 import (
 	"testing"
 
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func TestProcessWSCtrlMessageRejectsMalformedInput(t *testing.T) {

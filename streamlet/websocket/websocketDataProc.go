@@ -9,12 +9,12 @@ import (
 	"fmt"
 
 	"github.com/gorilla/websocket"
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/mediatype/mp4"
-	"github.com/use-go/websocket-streamserver/observability"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/mediatype/mp4"
+	"github.com/use-go/streamlet/observability"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func (websockHandler *websocketHandler) addSource(streamName string) (id int, src wssapi.MsgHandler, err error) {

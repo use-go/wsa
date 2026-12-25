@@ -3,7 +3,7 @@ package streamer
 import (
 	"testing"
 
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
 )
 
 type fakeAddr string

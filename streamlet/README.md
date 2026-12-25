@@ -2,7 +2,7 @@
 
 一条小溪：轻量、单进程、零配置就能跑起来的 Go 流媒体服务。把 **RTMP 推流实时分发给 HTML5 浏览器播放**（WebSocket + fMP4 / MSE），并兼容 HLS、DASH、RTSP 服务端，提供管理后台与健康/指标端点。
 
-> 命名：本项目前身为 wsa（websocket-streamserver），2026-12-25 定名 **streamlet**（小溪流），取轻量、开发者友好之意。Go module 路径 `github.com/use-go/websocket-streamserver` 作为既有公共契约保持不变。命名决策见 [ADR-0004](docs/adr/0004-naming-streamlet.md)。
+> 命名：本项目前身为 wsa（websocket-streamserver），2026-12-25 定名 **streamlet**（小溪流），取轻量、开发者友好之意。GitHub 仓库已更名 `use-go/streamlet`，Go module 路径同步为 `github.com/use-go/streamlet`（见 [ADR-0005](docs/adr/0005-module-path.md)）；命名决策见 [ADR-0004](docs/adr/0004-naming-streamlet.md)。
 
 ## 定位：RTMP in. Browser out.
 
@@ -119,7 +119,7 @@ CI 见 `.github/workflows/ci.yml`（gofmt、vet、build、test、race、govulnch
 - [运维手册](docs/operations.md)：启动/停止、健康/指标、配置参考、故障排查。
 - [媒体依赖迁移记录](docs/migrations/2026-12-24-mp4ff-gortsplib.md)：替换范围、数据契约、验证结果、未验证边界与回滚方法。
 - [架构研究与重构规划](docs/research/architecture-research.md)：重构前基线、风险清单、阶段规划与历史验收记录。
-- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖决策（历史）](docs/adr/0002-legacy-deps-decision.md)、[ADR-0003 媒体依赖替换](docs/adr/0003-mp4ff-gortsplib-migration.md)、[ADR-0004 定名 streamlet](docs/adr/0004-naming-streamlet.md)。
+- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖决策（历史）](docs/adr/0002-legacy-deps-decision.md)、[ADR-0003 媒体依赖替换](docs/adr/0003-mp4ff-gortsplib-migration.md)、[ADR-0004 定名 streamlet](docs/adr/0004-naming-streamlet.md)、[ADR-0005 module 路径更名](docs/adr/0005-module-path.md)。
 
 ## 状态与边界
 

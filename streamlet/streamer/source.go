@@ -6,11 +6,11 @@ import (
 	"net"
 	"sync"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/observability"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/observability"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type streamSource struct {

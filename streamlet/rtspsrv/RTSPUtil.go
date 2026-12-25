@@ -12,14 +12,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/aac"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/mediatype/h264"
-	"github.com/use-go/websocket-streamserver/mediatype/mp3"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/aac"
+	"github.com/use-go/streamlet/mediatype/amf"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/mediatype/h264"
+	"github.com/use-go/streamlet/mediatype/mp3"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/Eyevinn/mp4ff/mp4"
-	"github.com/use-go/websocket-streamserver/sdk"
+	"github.com/use-go/streamlet/sdk"
 )
 
 const streamName = "quickstart"

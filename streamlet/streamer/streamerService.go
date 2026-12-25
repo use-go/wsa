@@ -6,11 +6,11 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/use-go/websocket-streamserver/events/eLiveListCtrl"
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eLiveListCtrl"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 const (

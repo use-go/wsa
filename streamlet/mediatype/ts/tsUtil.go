@@ -1,10 +1,10 @@
 package ts
 
 import (
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/aac"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/aac"
+	"github.com/use-go/streamlet/mediatype/amf"
+	"github.com/use-go/streamlet/mediatype/flv"
 )
 
 func (tsCreater *TsCreater) audioPayload(tag *flv.FlvTag) (payload []byte, size int) {

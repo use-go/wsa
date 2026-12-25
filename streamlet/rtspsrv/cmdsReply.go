@@ -24,8 +24,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/aac"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/aac"
 )
 
 func (rtspHandler *RTSPHandler) sendErrorReply(lines []string, code int) (err error) {

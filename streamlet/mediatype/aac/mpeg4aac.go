@@ -3,8 +3,8 @@ package aac
 import (
 	"fmt"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 // ADTS : 本地流，需要ADTS header +aac ES

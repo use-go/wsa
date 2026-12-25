@@ -3,8 +3,8 @@ package streamer
 import (
 	"errors"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type streamSink struct {

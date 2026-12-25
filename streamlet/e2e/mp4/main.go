@@ -16,7 +16,7 @@ import (
 
 	"github.com/Eyevinn/mp4ff/mp4"
 	"github.com/gorilla/websocket"
-	"github.com/use-go/websocket-streamserver/rtmp"
+	"github.com/use-go/streamlet/rtmp"
 )
 
 const (

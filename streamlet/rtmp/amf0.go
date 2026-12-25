@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 )
 
 const (

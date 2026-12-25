@@ -34,7 +34,7 @@
 
 ### 不变的契约
 
-- Go module 路径 `github.com/use-go/websocket-streamserver` **保持不变**：它是 SDK 的既有公共导入契约，品牌改名不构成修改它的理由；未来如需变更，另行 ADR 并做兼容性迁移。
+- ~~Go module 路径 `github.com/use-go/websocket-streamserver` **保持不变**~~：已被 [ADR-0005](./0005-module-path.md) 取代（2026-12-25 用户决策，module 路径随仓库一并更名）。
 - 历史文档（架构研究、迁移记录、ADR-0001~0003）中的 wsa 名称保留，作为历史沿革证据。
 
 ## 影响

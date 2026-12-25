@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/amf"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 // RTCP Cmd Type

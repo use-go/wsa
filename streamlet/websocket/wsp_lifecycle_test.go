@@ -7,7 +7,7 @@ import (
 	"time"
 
 	gorilla "github.com/gorilla/websocket"
-	"github.com/use-go/websocket-streamserver/rtspcli"
+	"github.com/use-go/streamlet/rtspcli"
 )
 
 func TestWSPChannelLifecycle(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/Eyevinn/mp4ff/mp4"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/streamlet/mediatype/flv"
 )
 
 func TestSlicerGeneratesDecodableSegmentsAndConsistentMPD(t *testing.T) {

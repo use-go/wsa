@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 )
 
 // TCPRead to get data from tcp buffer

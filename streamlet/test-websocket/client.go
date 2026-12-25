@@ -7,9 +7,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	wss "github.com/use-go/websocket-streamserver/websocket"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	wss "github.com/use-go/streamlet/websocket"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func main() {

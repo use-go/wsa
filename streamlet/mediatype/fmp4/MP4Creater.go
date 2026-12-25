@@ -1,7 +1,7 @@
 package fmp4
 
 import (
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/streamlet/mediatype/flv"
 )
 
 func ftypBox() (box *Box) {

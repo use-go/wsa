@@ -1,7 +1,7 @@
 package eLiveListCtrl
 
 import (
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type EveGetLivePlayerCount struct {

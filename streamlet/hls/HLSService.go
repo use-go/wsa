@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 
-	"github.com/use-go/websocket-streamserver/httpmux"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/httpmux"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 // HLSService Description

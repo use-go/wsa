@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 )
 
 // wsp Control Cmd Type

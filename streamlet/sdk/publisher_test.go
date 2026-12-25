@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/Eyevinn/mp4ff/mp4"
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
-	"github.com/use-go/websocket-streamserver/rtmp"
-	"github.com/use-go/websocket-streamserver/streamer"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
+	"github.com/use-go/streamlet/rtmp"
+	"github.com/use-go/streamlet/streamer"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func TestRTMPPublisherRejectsInvalidConfig(t *testing.T) {

@@ -1,4 +1,4 @@
-module github.com/use-go/websocket-streamserver
+module github.com/use-go/streamlet
 
 go 1.26.0
 

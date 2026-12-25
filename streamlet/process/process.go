@@ -13,17 +13,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/backend"
-	"github.com/use-go/websocket-streamserver/dash"
-	"github.com/use-go/websocket-streamserver/hls"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/observability"
-	"github.com/use-go/websocket-streamserver/rtmp"
-	"github.com/use-go/websocket-streamserver/rtspsrv"
-	"github.com/use-go/websocket-streamserver/streamer"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/websocket"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/backend"
+	"github.com/use-go/streamlet/dash"
+	"github.com/use-go/streamlet/hls"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/observability"
+	"github.com/use-go/streamlet/rtmp"
+	"github.com/use-go/streamlet/rtspsrv"
+	"github.com/use-go/streamlet/streamer"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/websocket"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 /*

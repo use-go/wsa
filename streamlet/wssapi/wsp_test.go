@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 )
 
 func init() {

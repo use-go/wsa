@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/use-go/websocket-streamserver/events/eLiveListCtrl"
-	"github.com/use-go/websocket-streamserver/events/eRTMPEvent"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eLiveListCtrl"
+	"github.com/use-go/streamlet/events/eRTMPEvent"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func enableBlackList(enable bool) (err error) {

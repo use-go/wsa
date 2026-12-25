@@ -10,8 +10,8 @@ import (
 
 	"github.com/Eyevinn/mp4ff/aac"
 	"github.com/Eyevinn/mp4ff/mp4"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/mediatype/h264"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/mediatype/h264"
 )
 
 const maxDASHSegments = 5

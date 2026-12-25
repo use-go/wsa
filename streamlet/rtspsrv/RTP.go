@@ -35,7 +35,7 @@ package rtspsrv
 
 import (
 	//	"logger"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
+	"github.com/use-go/streamlet/mediatype/amf"
 )
 
 // DataType for RTP

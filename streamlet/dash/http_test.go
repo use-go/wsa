@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/streamer"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/streamer"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 func TestDASHSourceServesMPDAdvertisedURLs(t *testing.T) {

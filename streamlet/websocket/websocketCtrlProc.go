@@ -11,11 +11,11 @@ import (
 	"sync"
 
 	"github.com/gorilla/websocket"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
-	"github.com/use-go/websocket-streamserver/rtspcli"
-	"github.com/use-go/websocket-streamserver/utils"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/amf"
+	"github.com/use-go/streamlet/rtspcli"
+	"github.com/use-go/streamlet/utils"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 type channelLink struct {

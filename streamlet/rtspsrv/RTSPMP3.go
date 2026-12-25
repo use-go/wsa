@@ -3,9 +3,9 @@ package rtspsrv
 import (
 	"container/list"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/amf"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/amf"
+	"github.com/use-go/streamlet/mediatype/flv"
 )
 
 // MP3 Audio Type

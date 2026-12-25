@@ -8,7 +8,7 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/use-go/websocket-streamserver/logger"
+	"github.com/use-go/streamlet/logger"
 )
 
 // RTSP Descriptions

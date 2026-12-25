@@ -7,10 +7,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/use-go/websocket-streamserver/events/eStreamerEvent"
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/observability"
-	"github.com/use-go/websocket-streamserver/wssapi"
+	"github.com/use-go/streamlet/events/eStreamerEvent"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/observability"
+	"github.com/use-go/streamlet/wssapi"
 )
 
 // sourceRegistry owns the source table and is the single place that reads or

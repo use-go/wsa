@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/streamlet/utils"
 )
 
 // RTSPClient Denote the RTSP Client auth Struct

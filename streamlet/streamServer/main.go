@@ -12,8 +12,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/process"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/process"
 )
 
 func main() {

@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/use-go/websocket-streamserver/logger"
-	"github.com/use-go/websocket-streamserver/mediatype/flv"
-	"github.com/use-go/websocket-streamserver/utils"
+	"github.com/use-go/streamlet/logger"
+	"github.com/use-go/streamlet/mediatype/flv"
+	"github.com/use-go/streamlet/utils"
 )
 
 // RTMP Protocol Setting
