@@ -1,0 +1,7 @@
+{
+  "RTMP": "examples/quickstart/RTMPConfig.json",
+  "WebSocket": "examples/quickstart/WebSocketConfig.json",
+  "Backend": "examples/quickstart/BackendConfig.json",
+  "Streamer": "examples/quickstart/Streamer.json",
+  "LogPath": ""
+}

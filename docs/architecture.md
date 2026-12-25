@@ -60,6 +60,8 @@
 | `dash/` | DASH 服务端：`DASHService`、`DASHSource`，使用 mp4ff 生成 fMP4，生成对应 MPD |
 | `rtspsrv/` | 项目自有 RTSP 服务端：监听、RTP/RTCP 与协议响应 |
 | `rtspcli/` | 基于 gortsplib 的 H.264/AAC 客户端（实验性）；WSP 原始转发禁用 |
+| `sdk/` | 面向开发者的最小 Go SDK：RTMP AVC 发布、WebSocket fMP4 播放 |
+| `examples/quickstart/` | 零修改服务配置与发布/播放 Demo；教程位于 `docs/tutorials/` |
 | `httpmux/` | 端口 → `http.ServeMux` 的路由复用表 |
 | `mediatype/` | 媒体封装：flv、ts、mp4、fmp4、h264、aac、mp3、amf |
 | `events/` | 任务类型：直播列表、RTMP 拉流、Source/Sink 事件 |
@@ -101,6 +103,12 @@
 每个 RTP 包先刷新时间戳基准再进入解码器，以便完整 AU 在 FU-A 结束包到达时仍能取得起始包的 PTS。整数时钟刻度按媒体采样率转成 `time.Duration`，而不是统一按毫秒解释。
 
 WSP `INIT` 只建立受白名单约束的客户端映射；重复初始化会删除并关闭旧客户端，`doClose` 删除会话映射并关闭当前客户端。原始 RTSP `WRAP` 转发由 `Forward` 明确拒绝，避免与 gortsplib 托管连接争用。
+
+### 4.6 开发者 SDK 与 quickstart
+
+`sdk.RTMPPublisher` 复用项目 RTMP 实现，完成握手、connect、createStream、publish 和 `NetStream.Publish.Start` 等待，再发送 AVC 配置与采样。`sdk.WebSocketPlayer` 发送播放命令并等待 `NetStream.Play.Start`，把 WebSocket 数据解为 `MediaSlice`。默认地址与 `examples/quickstart/config.json` 一致，调用方只需指定流名称即可跑通。
+
+quickstart 先建立 Source 和 Sink 再发布合成协议样本，避免订阅竞速；测试使用真实回环 RTMP 服务和 WebSocket 握手。`wssapi.SetHandler` 与 `HandleTask` 通过读写锁获取 handler 快照，避免客户端启动/关闭与全局任务路由之间的数据竞争；长期方向仍是实例化路由，减少全局状态。
 
 ---
 
@@ -200,6 +208,7 @@ go test -race ./...
 - `e2e/mp4/main_test.go`、`e2e/mp4/boundary_test.go`：MP4 解封装、AVC 配置、采样数据、DTS、composition offset，以及缺 moov/track、零 timescale、空 track 和 FLV 头。
 - `dash/slicer_test.go`、`DASHSource_test.go`、`http_test.go`、`boundary_test.go`：init/segment 解析、MPD URL、音视频时间线、输入校验、FIFO、缓存边界；经真实 `httptest` 服务验证 Source 注册、404/400 错误路径及 MPD 引用下载。
 - `websocket/control_test.go`：畸形 WSP 消息与非法 INIT header 的错误返回。
+- `sdk/` 测试：默认配置、AVC 输入校验、真实回环 RTMP Source 注册、WebSocket 播放/失败及全局 handler 并发。
 - `wssapi/wsp_test.go`、`protocol_test.go`：WSP 文本消息、WRAP payload、IPv4/端口校验及 BitReader 边界。
 
 ---

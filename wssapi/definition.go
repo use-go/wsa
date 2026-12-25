@@ -3,6 +3,7 @@ package wssapi
 import (
 	"container/list"
 	"errors"
+	"sync"
 )
 
 // Task type of the msg
@@ -31,17 +32,25 @@ type MsgHandler interface {
 	//	SetParent(parent MsgHandler)
 }
 
-var handler MsgHandler
+var (
+	handler   MsgHandler
+	handlerMu sync.RWMutex
+)
 
 // SetHandler to associate the action handler for some object
 func SetHandler(hdlr MsgHandler) {
+	handlerMu.Lock()
+	defer handlerMu.Unlock()
 	handler = hdlr
 }
 
 // HandleTask to deal Task from service bus
 func HandleTask(task Task) error {
-	if handler != nil {
-		return handler.HandleTask(task)
+	handlerMu.RLock()
+	current := handler
+	handlerMu.RUnlock()
+	if current != nil {
+		return current.HandleTask(task)
 	}
 	return errors.New("service process not ready")
 }

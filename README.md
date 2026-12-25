@@ -11,12 +11,30 @@
 - **工程化**：Go 1.26+、`log/slog` 结构化日志、有界播放队列背压、并发安全流路由、优雅停止（SIGINT/SIGTERM）。
 - **媒体依赖**：DASH、H.264 SPS 解析与 MP4 验证工具使用 mp4ff v0.65.0；H.264/AAC RTSP 客户端使用 gortsplib/v5 v5.8.0。
 - **安全默认**：管理接口强制登录、WebSocket Origin 同源校验、WSP/RTSP 客户端代理默认拒绝（防 SSRF）、RTMP 消息长度上限。
+- **开发者入口**：零修改 quickstart、Go SDK（RTMP 发布 / WebSocket 播放）、两篇实测入门教程。
 
 ## 快速开始
 
 ### 环境要求
 
 - Go 1.26+（本机验证 1.26.12；CI 使用 1.26.12）
+
+### 零修改配置跑通
+
+启动内置 quickstart 服务：
+
+```bash
+go run ./streamServer examples/quickstart/config.json
+```
+
+另开终端运行 Go SDK 客户端：
+
+```bash
+go run ./examples/quickstart
+# 输出：QUICKSTART PASS video_slice=672 bytes (synthetic protocol sample)
+```
+
+该样本验证协议链路，不用于展示真实画面。详见[开发者使用指南](docs/developer-guide.md)、[SDK 参考](docs/sdk.md)和[入门教程](docs/tutorials/README.md)。
 
 ### 构建
 
@@ -82,6 +100,9 @@ CI 见 `.github/workflows/ci.yml`（gofmt、vet、build、test、race、govulnch
 
 ## 文档
 
+- [开发者使用指南](docs/developer-guide.md)：零修改配置启动、地址与流名称、错误排查。
+- [Go SDK 参考](docs/sdk.md)：RTMP 发布、WebSocket 播放、类型、超时和并发约束。
+- [入门教程系列](docs/tutorials/README.md)：quickstart、真实 MP4，以及后续浏览器与部署教程。
 - [架构介绍](docs/architecture.md)：总体结构、模块职责、核心链路、并发与背压、安全模型。
 - [运维手册](docs/operations.md)：启动/停止、健康/指标、配置参考、故障排查。
 - [媒体依赖迁移记录](docs/migrations/2026-12-24-mp4ff-gortsplib.md)：替换范围、数据契约、验证结果、未验证边界与回滚方法。

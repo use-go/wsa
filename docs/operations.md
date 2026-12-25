@@ -15,7 +15,12 @@ go build ./...
 ```bash
 go run ./streamServer streamServer/config.json
 # 或先构建再运行二进制，参数为入口配置文件路径
+
+# 面向开发者的内置 quickstart（RTMP + WebSocket + Backend）
+go run ./streamServer examples/quickstart/config.json
 ```
+
+quickstart 使用 RTMP 2935、WebSocket 18080、Backend 8888；`streamServer/config.json` 中的 WebSocket 默认端口是 8080。两套配置的启用服务和端口应分别核对。
 
 入口配置默认为 `config.json`，也可用命令行第一个参数指定路径（`process/process.go:loadConfig`）。
 
