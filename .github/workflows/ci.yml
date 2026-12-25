@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
 
+defaults:
+  run:
+    working-directory: streamlet
+
 jobs:
   build-test:
     runs-on: ${{ matrix.os }}
@@ -18,6 +22,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go-version }}
+          cache-dependency-path: streamlet/go.sum
 
       - name: gofmt
         run: test -z "$(gofmt -l .)"

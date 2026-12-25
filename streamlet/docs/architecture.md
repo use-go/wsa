@@ -1,6 +1,6 @@
 # 架构介绍
 
-本项目（`websocket-streamserver`）是一个用 Go 编写的**进程内模块化流媒体服务单体**。核心目标是把 RTMP 推流实时分发给 HTML5 浏览器播放，同时兼容 HLS、DASH、RTSP 服务端，以及一个实验性的 WSP/RTSP 客户端代理。
+本项目（**streamlet**，前身 wsa / `websocket-streamserver`）是一个用 Go 编写的**进程内模块化流媒体服务单体**。核心目标是把 RTMP 推流实时分发给 HTML5 浏览器播放，同时兼容 HLS、DASH、RTSP 服务端，以及一个实验性的 WSP/RTSP 客户端代理。命名决策见 [ADR-0004](./adr/0004-naming-streamlet.md)。
 
 > 本文描述**当前代码**的架构（含已落地的重构），用于帮助新读者快速建立整体认知。历史背景与阶段性风险评估见 [docs/research/architecture-research.md](./research/architecture-research.md)。
 
@@ -9,6 +9,16 @@
 ## 1. 一句话定位
 
 **主链路：RTMP 推流 → 进程内流路由 → WebSocket 浏览器播放。**
+
+从协议视角看，streamlet 是一座桥：一端是生产者协议（RTMP / RTSP，OBS、摄像头、FFmpeg 生态），另一端是浏览器原生播放能力（WebSocket-fMP4 / MSE、DASH、HLS），无需 Flash 或插件。
+
+```
+推流端（OBS / 摄像头 / FFmpeg）              播放端（浏览器）
+        RTMP / RTSP  ──→  [ streamlet ]  ──→  WebSocket-fMP4 / DASH / HLS
+        生产者协议                                浏览器原生可播，无需插件
+```
+
+「小溪」的定位是刻意的：单进程、零配置起步、模块边界清晰，不追求转码、录制、集群等完整媒体服务器能力；扩展以旁路模块（如未来的 AI 运维工具层）方式进行，媒体热路径保持确定性与零外部依赖。
 
 围绕这条主链路，系统还提供 HLS / DASH / RTSP 服务端播放、Web 管理后台（登录、黑白名单、拉流），以及一个默认拒绝的实验性 RTSP-over-WSP 代理。
 

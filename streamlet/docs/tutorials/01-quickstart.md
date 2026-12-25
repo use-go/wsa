@@ -2,7 +2,7 @@
 
 ## 目标
 
-启动 wsa，使用 Go SDK 发布一个合成 AVC 协议样本，通过 WebSocket 接收 fMP4，并检查 Source/Sink 指标。无需编辑配置或下载媒体文件。
+启动 streamlet，使用 Go SDK 发布一个合成 AVC 协议样本，通过 WebSocket 接收 fMP4，并检查 Source/Sink 指标。无需编辑配置或下载媒体文件。
 
 ## 启动服务
 
