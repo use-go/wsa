@@ -24,6 +24,7 @@ streamlet 桥接的两端是「生产者协议」与「浏览器原生播放能�
 - **媒体依赖**：DASH、H.264 SPS 解析与 MP4 验证工具使用 mp4ff v0.65.0；H.264/AAC RTSP 客户端使用 gortsplib/v5 v5.8.0。
 - **安全默认**：管理接口强制登录、WebSocket Origin 同源校验、WSP/RTSP 客户端代理默认拒绝（防 SSRF）、RTMP 消息长度上限。
 - **开发者入口**：零修改 quickstart、Go SDK（RTMP 发布 / WebSocket 播放）、两篇实测入门教程。
+- **AI 工具层**：独立进程 MCP Server（`cmd/streamlet-mcp`），AI Agent 经 stdio 查询健康、指标、流列表并做规则化诊断；全部只读，核心零 LLM 依赖。
 
 ## 快速开始
 
@@ -116,10 +117,11 @@ CI 见 `.github/workflows/ci.yml`（gofmt、vet、build、test、race、govulnch
 - [Go SDK 参考](docs/sdk.md)：RTMP 发布、WebSocket 播放、类型、超时和并发约束。
 - [入门教程系列](docs/tutorials/README.md)：quickstart、真实 MP4，以及后续浏览器与部署教程。
 - [架构介绍](docs/architecture.md)：总体结构、模块职责、核心链路、并发与背压、安全模型。
+- [AI 工具层（MCP）](docs/ai-mcp.md)：Agent 接入、工具清单、诊断规则与安全边界。
 - [运维手册](docs/operations.md)：启动/停止、健康/指标、配置参考、故障排查。
 - [媒体依赖迁移记录](docs/migrations/2026-12-24-mp4ff-gortsplib.md)：替换范围、数据契约、验证结果、未验证边界与回滚方法。
 - [架构研究与重构规划](docs/research/architecture-research.md)：重构前基线、风险清单、阶段规划与历史验收记录。
-- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖决策（历史）](docs/adr/0002-legacy-deps-decision.md)、[ADR-0003 媒体依赖替换](docs/adr/0003-mp4ff-gortsplib-migration.md)、[ADR-0004 定名 streamlet](docs/adr/0004-naming-streamlet.md)、[ADR-0005 module 路径更名](docs/adr/0005-module-path.md)。
+- [ADR-0001 依赖升级](docs/adr/0001-dependency-upgrade.md)、[ADR-0002 旧依赖决策（历史）](docs/adr/0002-legacy-deps-decision.md)、[ADR-0003 媒体依赖替换](docs/adr/0003-mp4ff-gortsplib-migration.md)、[ADR-0004 定名 streamlet](docs/adr/0004-naming-streamlet.md)、[ADR-0005 module 路径更名](docs/adr/0005-module-path.md)、[ADR-0006 MCP 工具层](docs/adr/0006-mcp-tool-layer.md)。
 
 ## 状态与边界
 
