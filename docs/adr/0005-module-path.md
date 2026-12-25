@@ -27,3 +27,4 @@ ADR-0004 定名 streamlet 时保留旧 module 路径 `github.com/use-go/websocke
 - `gofmt`、`go vet ./...`、`go build ./...`、`go test ./...` 通过。
 - quickstart 端到端：`QUICKSTART PASS video_slice=672 bytes`。
 - GitHub Actions（Ubuntu + macOS）结果见提交对应运行。
+- 公开 `go get` 实测（2026-12-25，仓库外临时模块）：`go get github.com/use-go/streamlet/sdk@latest` 解析到 `v0.0.0-20261225124844-9d361397a35d`，导入 `sdk` 包编译运行成功，输出默认地址与流名。

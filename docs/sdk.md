@@ -2,6 +2,12 @@
 
 包路径：`github.com/use-go/streamlet/sdk`。
 
+安装：
+
+```bash
+go get github.com/use-go/streamlet/sdk
+```
+
 当前 SDK 覆盖两个最小场景：RTMP 发布 H.264/AVC，以及 WebSocket 接收 fMP4。API 以当前仓库提交为准，后续变更应通过开发者文档和迁移记录说明。
 
 ## 默认值
